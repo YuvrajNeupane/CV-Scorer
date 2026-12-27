@@ -167,7 +167,7 @@ async def _read_body(request: Request, limit: int) -> bytes:
     return bytes(body)
 
 
-def serve_word() -> None:
+def serve_word(log_level: str) -> None:
     """Run the same server on the secure address that Word needs."""
     uvicorn.run(
         app,
@@ -175,13 +175,18 @@ def serve_word() -> None:
         port=config.WORD_PORT,
         ssl_certfile=config.CERTIFICATE_PATH,
         ssl_keyfile=config.CERTIFICATE_KEY_PATH,
+        log_level=log_level,
     )
 
 
-if __name__ == "__main__":
+def main(log_level: str = "info") -> None:
     # These take several seconds to load, so start before they are needed.
     for load in (meaning.is_available, grammar.languagetool.start, rewrite.ollama.start):
         Thread(target=load, daemon=True).start()
     if config.CERTIFICATE_PATH.exists():
-        Thread(target=serve_word, daemon=True).start()
-    uvicorn.run(app, host=config.HOST, port=config.PORT)
+        Thread(target=serve_word, args=[log_level], daemon=True).start()
+    uvicorn.run(app, host=config.HOST, port=config.PORT, log_level=log_level)
+
+
+if __name__ == "__main__":
+    main()

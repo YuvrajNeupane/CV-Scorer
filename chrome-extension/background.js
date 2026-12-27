@@ -15,7 +15,7 @@ async function send(path, body) {
     response = await fetch(SERVER + path, { method: "POST", body });
   } catch {
     throw new Problem(
-      "The local server is not running. Start it, then click the CV Scorer icon again.",
+      "The local server is not running. Open start.cmd, then click the CV Scorer icon again.",
     );
   }
   const answer = await response.json().catch(() => ({}));

@@ -1,0 +1,2 @@
+# Windows can misread these files with any other line endings.
+*.cmd text eol=crlf

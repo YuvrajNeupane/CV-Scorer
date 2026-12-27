@@ -32,7 +32,7 @@ async function send(path, body) {
     response = await fetch(SERVER + path, { method: "POST", body });
   } catch {
     checkHealth();
-    throw new Error("The local server is not running. Start it, then try again.");
+    throw new Error("The local server is not running. Open start.cmd, then try again.");
   }
   const answer = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -64,7 +64,7 @@ async function checkHealth() {
   try {
     health = await (await fetch(`${SERVER}/health`)).json();
   } catch {
-    $("health").textContent = "The local server is not running. Start it to use this page.";
+    $("health").textContent = "The local server is not running. Open start.cmd in the CV Scorer folder.";
     healthTimer = setTimeout(checkHealth, 3000);
     return;
   }

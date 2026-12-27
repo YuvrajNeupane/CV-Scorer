@@ -2,9 +2,9 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: early development.** The local server, its web page, the Chrome extension and the Word add-in can read and score a CV. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+> **Status: early development.** The local server, its web page, the Chrome extension and the Word add-in can read and score a CV. Progress is tracked in the [checklist](CLAUDE.md#progress).
 
-## What it will do
+## What it does
 
 - **Score your CV out of 100**, either against a job description you paste in or against a general profile for your field.
 - **Show missing skills** that the job asks for and your CV does not mention. Only add a skill if you really have it.
@@ -57,17 +57,64 @@ Chrome extension ──┐
 Word add-in ───────┘
 ```
 
-## What you will need
+## Install on Windows
 
-Windows will be supported first, then macOS.
+You need 64-bit Windows 10 or 11, about 3 GB of free space, or 10 GB with suggested wording, and an internet connection for the setup. It does not work on macOS yet.
 
-| Software | Used for | Without it |
+1. On the [GitHub page](https://github.com/YuvrajNeupane/CV-Scorer), select **Code**, then **Download ZIP**.
+2. Right-click the ZIP file and select **Extract All**. Choose a simple place outside OneDrive, such as `C:\CV-Scorer`.
+3. Open the new folder and double-click **setup.cmd**. Answer its questions, then wait. The downloads can take a while. If you stop it, open it again to continue.
+4. Double-click **start.cmd**. The panel opens in your browser when it is ready. Keep the window open while you use CV Scorer, and close it to stop.
+
+Windows may warn you about files from the internet. You can read both files in Notepad before you open them.
+
+Setup keeps its downloads in this folder, and asks before it installs anything on Windows:
+
+| Part | What setup does | Without it |
 |---|---|---|
-| Python | The local server | The tool will not run |
-| Chrome or Microsoft Word | Reading your CV and showing the panel | You need at least one |
-| LanguageTool and Java | Grammar checks. Both are downloaded into the project folder during setup | Everything except grammar still works |
-| Ollama | Suggested rewrites. It is downloaded into the project folder during setup | Everything except rewrites still works |
-| Node.js | The security certificate that Word requires | Chrome still works |
+| Python 3.12 to 3.15 | Offers to install Python 3.13 if you have none of these | The tool will not run |
+| LanguageTool and Java | Downloads both into the folder | Everything except grammar still works |
+| Ollama and a language model | Asks first, because it is a 4.2 GB download into the folder | Everything except suggested wording still works |
+| Word add-in | Asks first, if you have Word. It makes a security certificate for your computer, and Windows asks you to trust it | Chrome and the web page still work |
+| Node.js | Needed for the Word certificate. If you do not have it, a copy is downloaded into the folder | |
+
+To use the panel, paste your CV or choose a file, add a job description if you have one, and select **Score my CV**. Without a job description, you can choose which field to compare your CV with. The first score after starting can take 30 seconds or more.
+
+### Chrome extension
+
+The extension needs Chrome 116 or later, and **start.cmd** to be running. Chrome does not let setup add it, so do this once:
+
+1. Go to `chrome://extensions` and turn on **Developer mode**. Leave it on, or Chrome turns the extension off.
+2. Select **Load unpacked** and choose the `chrome-extension` folder.
+3. Select **Details** under CV Scorer and turn on **Allow access to file URLs**, so that it can read PDFs opened from your computer.
+4. Select the puzzle icon in the toolbar and pin CV Scorer, so that you can see its badge.
+
+Open a CV saved as a PDF in Chrome. The icon shows a **CV** badge. Select it to open the panel and see the score. If you change the CV and save it again, reload the tab.
+
+### Word add-in
+
+The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be running. If you said no to Word during setup, open **setup.cmd** again.
+
+1. Open **start.cmd**, then close and reopen Word.
+2. Open your CV and select **CV Scorer** on the **Home** tab.
+3. The panel reads and scores the document. It does so again about two seconds after you stop typing.
+4. Under a bullet, select **Suggest better wording**, then **Copy** or **Replace**. To undo a replacement, click in the document and press Ctrl+Z.
+
+**Reset** clears the job description, the chosen field and the suggestions, then scores the document again. It never changes your document.
+
+- **Renewing the certificate:** it lasts one year. When it expires, the panel stops opening. Open **setup.cmd** again and say yes to Word, then restart CV Scorer and Word.
+- **Internet connection:** Word add-ins must load a file called `office.js` from Microsoft, so the panel needs a connection to open. Your CV is not sent to Microsoft by this tool.
+- **Repeated lines:** if the same line appears twice, Replace does nothing, because it cannot tell which one you mean.
+
+### Remove
+
+If you set up Word, first open PowerShell in the CV Scorer folder and run this command. It removes the add-in and the certificate:
+
+```powershell
+.venv\Scripts\python scripts\setup_word.py --remove
+```
+
+Then remove the extension from `chrome://extensions` and delete the folder. If setup installed Python and you no longer want it, remove it in Windows **Settings**.
 
 ## Known limits
 
@@ -81,13 +128,14 @@ Windows will be supported first, then macOS.
 - **AI-written text:** no tool can prove who wrote a CV. This one only lists stock phrases that are common in AI-written text, and people use them too.
 - **UK format:** there is no official UK standard for CVs or for ATS software. The checks follow common UK advice, such as two pages at most and no date of birth. Photos are not checked.
 - **CVs on websites:** the extension only checks PDFs opened from your computer by itself. It reads a website, or a PDF on one, only when you click its icon.
+- **Windows accounts:** only one Windows account can use CV Scorer at a time. Close it before you switch to another account.
 - **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself or set it to open with a particular document.
 
 ## Contributing
 
 [CLAUDE.md](CLAUDE.md) holds the full plan, the scoring rules and the build phases. The project is built one phase at a time, with tests for each.
 
-To run the server from source on Windows, you need Python 3.11 or later. In PowerShell, from the project folder:
+To run the server from source on Windows, you need Python 3.12 to 3.15. In PowerShell, from the project folder:
 
 ```powershell
 python -m venv .venv
@@ -104,42 +152,11 @@ The fourth command downloads [LanguageTool](https://languagetool.org) and a copy
 
 The fifth command downloads [Ollama](https://ollama.com) and the [Qwen3 4B](https://ollama.com/library/qwen3) language model, about 4.2 GB in total, also into `tools/`. Without them, there are no suggested rewrites.
 
-Then open <http://127.0.0.1:8765> to use the panel. Paste your CV or choose a file, add a job description if you have one, and select **Score my CV**. Without a job description, you can choose which field to compare your CV with. Press Ctrl+C in PowerShell to stop the server.
-
-### Chrome extension
-
-The extension needs the local server to be running, and Chrome 116 or later.
-
-1. Go to `chrome://extensions` and turn on **Developer mode**. Leave it on, or Chrome turns the extension off.
-2. Select **Load unpacked** and choose the `chrome-extension` folder.
-3. Select **Details** under CV Scorer and turn on **Allow access to file URLs**, so that it can read PDFs opened from your computer.
-4. Select the puzzle icon in the toolbar and pin CV Scorer, so that you can see its badge.
-
-Open a CV saved as a PDF in Chrome. The icon shows a **CV** badge. Select it to open the panel and see the score. If you change the CV and save it again, reload the tab.
+Then open <http://127.0.0.1:8765> to use the panel. Press Ctrl+C in PowerShell to stop the server.
 
 The panel is shared with the web page. After changing a file in `panel/`, run `.venv\Scripts\python scripts\copy_panel.py`, then reload the extension.
 
-### Word add-in
-
-The add-in needs the local server to be running, Word for Microsoft 365 on Windows, and [Node.js](https://nodejs.org). Set it up once, from the project folder:
-
-```powershell
-.venv\Scripts\python scripts\setup_word.py
-```
-
-Word only opens add-ins from a secure address, so this script uses Microsoft's own tool to make a security certificate for your computer. Select **Yes** if Windows asks whether to trust it. The script also tells Word where to find the add-in.
-
-1. Restart the server, then close and reopen Word.
-2. Open your CV and select **CV Scorer** on the **Home** tab.
-3. The panel reads and scores the document. It does so again about two seconds after you stop typing.
-4. Under a bullet, select **Suggest better wording**, then **Copy** or **Replace**. To undo a replacement, click in the document and press Ctrl+Z.
-
-**Reset** clears the job description, the chosen field and the suggestions, then scores the document again. It never changes your document.
-
-- **Renewing the certificate:** it lasts one year. When it expires, the panel stops opening. Run the same command again, then restart the server and Word.
-- **Removing the add-in:** run `.venv\Scripts\python scripts\setup_word.py --remove`.
-- **Internet connection:** Word add-ins must load a file called `office.js` from Microsoft, so the panel needs a connection to open. Your CV is not sent to Microsoft by this tool.
-- **Repeated lines:** if the same line appears twice, Replace does nothing, because it cannot tell which one you mean.
+To change a library, edit `requirements.txt`, and put the exact versions that you tested in `requirements-lock.txt`.
 
 ### Command line
 

@@ -1,10 +1,11 @@
 """Download and unpack programs. Used by the other scripts in this folder."""
 
 import hashlib
+import os
 import platform
 import shutil
+import subprocess
 import time
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -21,12 +22,10 @@ def install(name: str, url: str, checksum: str, folder: Path) -> None:
 
     package = folder.with_name(f"{folder.name}.zip")
     if not package.exists() or sha256(package) != checksum:
-        print(f"Downloading {name}")
-        with urllib.request.urlopen(url, timeout=60) as response, package.open("wb") as file:
-            shutil.copyfileobj(response, file)
-        if sha256(package) != checksum:
-            package.unlink()
-            raise SystemExit(f"{name} did not download correctly. Please try again.")
+        print(f"Downloading {name}", flush=True)
+        if not download(url, package) or sha256(package) != checksum:
+            package.unlink(missing_ok=True)
+            raise SystemExit(f"{name} did not download correctly. Check your internet connection.")
 
     print(f"Unpacking {name}")
     unpacked = folder.with_name(f"{folder.name}-unpacking")
@@ -42,6 +41,17 @@ def install(name: str, url: str, checksum: str, folder: Path) -> None:
     else:
         move(unpacked, folder)
     package.unlink()
+
+
+def download(url: str, file: Path) -> bool:
+    """Download with the copy of curl that is part of Windows.
+
+    It shows progress, tries again if the connection drops, and trusts the same
+    websites as Windows does.
+    """
+    curl = Path(os.environ["SYSTEMROOT"]) / "System32" / "curl.exe"
+    options = ["--fail", "--location", "--proto", "=https", "--retry", "3", "--progress-bar"]
+    return subprocess.run([str(curl), *options, "--output", str(file), url]).returncode == 0
 
 
 def move(source: Path, target: Path) -> None:
