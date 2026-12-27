@@ -9,6 +9,9 @@ const PARTS = {
   grammar: "Grammar",
 };
 
+// Bullets with at least this score, out of 10, are good enough already.
+const STRONG = 9;
+
 /** Send something to the local server, and return its answer or throw a clear message. */
 async function send(path, body) {
   let response;
@@ -41,11 +44,54 @@ function add(parent, tag, text = "", className = "") {
   return element;
 }
 
+/** Add a button under a weak bullet that asks for a better wording. */
+function addSuggestion(parent, bullet, job) {
+  const button = add(parent, "button", "Suggest better wording", "small");
+  button.type = "button";
+  const box = add(parent, "div");
+  box.setAttribute("role", "status");
+  button.addEventListener("click", async () => {
+    // The language model needs most of the computer, so one at a time.
+    const buttons = document.querySelectorAll("#bullets button.small");
+    buttons.forEach((other) => (other.disabled = true));
+    box.replaceChildren();
+    add(box, "p", "Thinking… This can take a minute or more.", "quiet");
+    try {
+      const result = await send(
+        "/rewrite",
+        JSON.stringify({ bullet: bullet.text, job_description: job }),
+      );
+      box.replaceChildren();
+      if (result.new_text) {
+        box.className = "suggestion";
+        add(box, "strong", `${result.new_score}/10`, colour(result.new_score * 10));
+        add(box, "p", result.new_text);
+        const copy = add(box, "button", "Copy");
+        copy.type = "button";
+        copy.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(result.new_text);
+            copy.textContent = "Copied";
+          } catch {
+            copy.textContent = "Copying is blocked. Select the text instead.";
+          }
+        });
+      }
+      add(box, "p", result.message, "quiet");
+    } catch (error) {
+      box.replaceChildren();
+      add(box, "p", error.message, "error");
+    } finally {
+      buttons.forEach((other) => (other.disabled = false));
+    }
+  });
+}
+
 function colour(score) {
   return score < 50 ? "red" : score < 75 ? "amber" : "green";
 }
 
-function show(result, layout) {
+function show(result, layout, job) {
   $("label").textContent = result.label;
   $("total").textContent = result.total;
   $("circle").className = colour(result.total);
@@ -67,6 +113,7 @@ function show(result, layout) {
   }
   $("missing").hidden = result.missing_skills.length === 0;
 
+  const canRewrite = !result.unavailable.some((note) => note.code === "rewrites");
   $("bullets").replaceChildren();
   for (const bullet of result.bullets) {
     const row = add($("bullets"), "li");
@@ -76,6 +123,7 @@ function show(result, layout) {
     if (lost.length) {
       add(words, "p", `Could improve: ${lost.map((check) => check.name).join("; ")}`, "quiet");
     }
+    if (canRewrite && bullet.score < STRONG) addSuggestion(words, bullet, job);
   }
 
   $("issues").replaceChildren();
@@ -116,17 +164,18 @@ $("form").addEventListener("submit", async (event) => {
   $("submit").disabled = true;
   $("result").hidden = true;
   say("Scoring… The first score after starting the server can take about 30 seconds.");
+  const job = $("job").value;
   try {
     const cv = await read($("cv").files[0]);
     const result = await send(
       "/score",
       JSON.stringify({
         cv_text: cv.text,
-        job_description: $("job").value,
+        job_description: job,
         layout_warnings: cv.warnings && cv.warnings.map((warning) => warning.code),
       }),
     );
-    show(result, cv.warnings);
+    show(result, cv.warnings, job);
     say("");
     $("result").scrollIntoView();
   } catch (error) {

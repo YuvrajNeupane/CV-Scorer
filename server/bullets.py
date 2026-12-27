@@ -141,7 +141,7 @@ _IRREGULAR = {
     "taught": "teach", "grew": "grow", "drove": "lead", "drive": "lead", "build": "construct",
     "oversaw": "oversee", "sold": "sell", "rebuilt": "rebuild", "began": "start",
 }  # fmt: skip
-_RESULT_VERBS = set(
+RESULT_VERBS = set(
     """
     accelerate achieve cut decrease double eliminate exceed grow halve improve increase lower
     minimise minimize outperform raise reduce save streamline triple win
@@ -172,7 +172,7 @@ _NAMED_NUMBER = re.compile(
     r"phase|stage|sage|dynamics|html|tier|class|room|page)\s+\d[\d.]*|\b(?:19|20)\d\d\b|\b24/7\b",
     re.I,
 )
-_NUMBER = re.compile(
+NUMBER = re.compile(
     r"(?<![\w.])[£$€]?\d[\d,.]*(?:%|\+|k|m|bn|x)?(?!\w)|\b(?:two|three|four|five|six|seven|eight|"
     r"nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|"
     r"thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|dozens?)\b",
@@ -203,10 +203,10 @@ def score_bullet(text: str) -> Bullet:
         ),
         Check(
             "Shows a result or purpose",
-            2 if verb in _RESULT_VERBS or _RESULT.search(text) else 0,
+            2 if verb in RESULT_VERBS or _RESULT.search(text) else 0,
             2,
         ),
-        Check("Contains a real number", 2 if _NUMBER.search(numbers) else 0, 2),
+        Check("Contains a real number", 2 if NUMBER.search(numbers) else 0, 2),
         Check("Is 10 to 28 words long", 1 if 10 <= len(words) <= 28 else 0, 1),
         Check("Avoids weak phrases", 0 if _WEAK.search(text) else 1, 1),
     ]
@@ -222,7 +222,12 @@ def _first_verb(words: list[str]) -> str | None:
         position = 1
     if position >= len(words):
         return None
-    word = words[position].lower().strip(".,")
+    return strong_verb(words[position])
+
+
+def strong_verb(word: str) -> str | None:
+    """Return the plain form of a word if it is a strong verb, in any form."""
+    word = word.lower().strip(".,")
     word = _IRREGULAR.get(word, word)
     forms = [word]
     if word.endswith("s"):

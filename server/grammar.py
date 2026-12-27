@@ -1,26 +1,16 @@
 """Check spelling and grammar with LanguageTool, running on this computer.
 
-LanguageTool is a separate Java program. It is started when first needed, on a
-free port that only this computer can reach, and stops when Python does.
-Everything else still works if it is not installed.
+LanguageTool is a separate Java program. Everything else still works if it is
+not installed.
 """
 
-import atexit
-import ctypes
-import json
 import logging
 import re
-import socket
-import subprocess
-import sys
-import time
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from threading import Lock
 
-from server import config
+from server import config, processes
 from server.bullets import join_lines
 from server.keywords import skill_words
 
@@ -61,7 +51,7 @@ def score(cv_text: str, issues: list[Issue]) -> float:
 
 def check(cv_text: str) -> list[Issue] | None:
     """List the mistakes in a CV, or return None if LanguageTool is unavailable."""
-    port = start()
+    port = languagetool.start()
     if port is None:
         return None
     lines = join_lines(cv_text)
@@ -144,91 +134,25 @@ def _is_misspelt_heading(line: str) -> bool:
 
 # --- Running LanguageTool --------------------------------------------------
 
-_process: subprocess.Popen | None = None
-_port: int | None = None
-_starting = False
-_lock = Lock()
-# Never send a CV through a proxy, whatever the computer's settings say.
-_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-
-def is_installed() -> bool:
-    return config.JAVA_PATH.exists() and _jar().exists()
-
-
-def status() -> str:
-    if not is_installed():
-        return "not installed"
-    if _starting:
-        return "starting"
-    return "running" if _is_running() else "not running"
-
 
 def _jar():
     return config.LANGUAGETOOL_PATH / "languagetool-server.jar"
 
 
-def _is_running() -> bool:
-    return _port is not None and _process is not None and _process.poll() is None
-
-
-def start() -> int | None:
-    """Start LanguageTool if it is not running, and return its port."""
-    global _process, _port, _starting
-    with _lock:
-        if _is_running():
-            return _port
-        if not is_installed():
-            return None
-        _starting, _port = True, None
-        try:
-            port = _free_port()
-            _process = subprocess.Popen(
-                [
-                    str(config.JAVA_PATH),
-                    "-Xmx1g",
-                    "-cp",
-                    _jar().name,
-                    "org.languagetool.server.HTTPServer",
-                    "--port",
-                    str(port),
-                    "--notLogIP",
-                ],
-                cwd=config.LANGUAGETOOL_PATH,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-            _stop_with_python(_process)
-            if _wait_until_ready(port):
-                _port = port
-            else:
-                stop()
-                logger.warning("The grammar checker did not start.")
-        except OSError as error:
-            logger.warning("The grammar checker did not start: %s", type(error).__name__)
-        finally:
-            _starting = False
-        return _port
-
-
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
-
-
-def _wait_until_ready(port: int) -> bool:
-    deadline = time.monotonic() + START_SECONDS
-    while time.monotonic() < deadline and _process.poll() is None:
-        try:
-            # The first check is slow, so it is done here with a dummy text.
-            _ask(port, "This is a test.", deadline - time.monotonic())
-            return True
-        except (OSError, ValueError):
-            time.sleep(0.25)
-    return False
+def _command(port: int) -> processes.Command:
+    return processes.Command(
+        [
+            str(config.JAVA_PATH),
+            "-Xmx1g",
+            "-cp",
+            _jar().name,
+            "org.languagetool.server.HTTPServer",
+            "--port",
+            str(port),
+            "--notLogIP",
+        ],
+        config.LANGUAGETOOL_PATH,
+    )
 
 
 def _ask(port: int, text: str, seconds: float) -> list[dict]:
@@ -240,50 +164,14 @@ def _ask(port: int, text: str, seconds: float) -> list[dict]:
             "disabledRules": _SKIP_RULES,
         }
     ).encode()
-    # Not "localhost", because Windows then loses two seconds trying IPv6 first.
-    url = f"http://127.0.0.1:{port}/v2/check"
-    with _opener.open(url, data, timeout=max(1, seconds)) as response:
-        return json.load(response)["matches"]
+    return processes.ask(port, "/v2/check", data, seconds)["matches"]
 
 
-def stop() -> None:
-    global _port
-    _port = None
-    if _process is not None and _process.poll() is None:
-        _process.kill()
-        _process.wait()
-
-
-atexit.register(stop)
-
-_job = None  # must stay open for as long as Python runs
-
-
-def _stop_with_python(process: subprocess.Popen) -> None:
-    """Ask Windows to end LanguageTool even if Python is closed suddenly."""
-    global _job
-    if sys.platform != "win32":
-        return
-
-    class Limits(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
-        _fields_ = [
-            ("times", ctypes.c_int64 * 2),
-            ("flags", ctypes.c_uint32),
-            ("sizes", ctypes.c_size_t * 2),
-            ("active", ctypes.c_uint32),
-            ("affinity", ctypes.c_size_t),
-            ("classes", ctypes.c_uint32 * 2),
-            ("io", ctypes.c_uint64 * 6),
-            ("memory", ctypes.c_size_t * 4),
-        ]
-
-    kill_on_close, extended_limits = 0x2000, 9
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateJobObjectW.restype = ctypes.c_void_p
-    if _job is None:
-        _job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
-        limits = Limits(flags=kill_on_close)
-        kernel.SetInformationJobObject(
-            _job, extended_limits, ctypes.byref(limits), ctypes.sizeof(limits)
-        )
-    kernel.AssignProcessToJobObject(_job, ctypes.c_void_p(int(process._handle)))
+languagetool = processes.Program(
+    name="LanguageTool",
+    is_installed=lambda: config.JAVA_PATH.exists() and _jar().exists(),
+    command=_command,
+    # The first check is slow, so it is done here with a dummy text.
+    is_ready=lambda port, seconds: _ask(port, "This is a test.", seconds),
+    start_seconds=START_SECONDS,
+)

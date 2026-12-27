@@ -32,6 +32,11 @@ def test_every_file_the_page_needs_is_served_from_here(client):
         assert file == "data:," or client.get(f"/panel/{file}").status_code == 200
 
 
+@pytest.mark.parametrize("path", ["/panel/", "/panel/panel.js"])
+def test_browser_checks_for_an_updated_page(client, path):
+    assert client.get(path).headers["Cache-Control"] == "no-cache"
+
+
 def test_page_contacts_no_other_website():
     for path in config.PANEL_PATH.iterdir():
         assert not re.search(r"https?://", path.read_text(encoding="utf-8")), path.name

@@ -5,13 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from server import config, grammar
+from server import config, grammar, processes
 from server.bullets import join_lines
+from server.grammar import languagetool
 
 CVS = sorted((Path(__file__).parent / "fixtures" / "cvs").glob("*.txt"))
 
 needs_languagetool = pytest.mark.skipif(
-    not grammar.is_installed(), reason="LanguageTool is not downloaded"
+    not languagetool.is_installed(), reason="LanguageTool is not downloaded"
 )
 
 PLANTED = """Priya Neupane
@@ -68,7 +69,7 @@ def test_sentence_split_by_a_pdf_is_read_as_one():
 
 @needs_languagetool
 def test_languagetool_cannot_be_reached_from_other_computers():
-    port = grammar.start()
+    port = languagetool.start()
     address = socket.gethostbyname(socket.gethostname())
     if address.startswith("127."):
         pytest.skip("this computer has no network address")
@@ -80,13 +81,13 @@ def test_languagetool_cannot_be_reached_from_other_computers():
 
 @needs_languagetool
 def test_it_starts_again_after_a_crash():
-    grammar.start()
-    grammar._process.kill()
-    grammar._process.wait()
+    languagetool.start()
+    languagetool._process.kill()
+    languagetool._process.wait()
 
-    assert grammar.status() == "not running"
+    assert languagetool.status() == "not running"
     assert grammar.check("I has a dog.")[0].text == "has"
-    assert grammar.status() == "running"
+    assert languagetool.status() == "running"
 
 
 # --- Without the real program ----------------------------------------------
@@ -94,9 +95,9 @@ def test_it_starts_again_after_a_crash():
 
 def test_missing_program_is_not_an_error(monkeypatch):
     monkeypatch.setattr(config, "JAVA_PATH", Path("does-not-exist"))
-    monkeypatch.setattr(grammar, "_port", None)
+    monkeypatch.setattr(languagetool, "_port", None)
 
-    assert grammar.status() == "not installed"
+    assert languagetool.status() == "not installed"
     assert grammar.check("Some text") is None
 
 
@@ -104,7 +105,7 @@ def test_failed_check_does_not_log_the_text(monkeypatch, caplog):
     def fail(port, text, seconds):
         raise ValueError(f"Problem near {text}")
 
-    monkeypatch.setattr(grammar, "start", lambda: 1)
+    monkeypatch.setattr(languagetool, "start", lambda: 1)
     monkeypatch.setattr(grammar, "_ask", fail)
     with caplog.at_level(logging.DEBUG, logger="server"):
         assert grammar.check("Morgan Example") is None
@@ -118,7 +119,7 @@ def test_proxy_settings_are_ignored(monkeypatch):
 
     assert not any(
         isinstance(handler, urllib.request.ProxyHandler) and handler.proxies
-        for handler in grammar._opener.handlers
+        for handler in processes._opener.handlers
     )
 
 

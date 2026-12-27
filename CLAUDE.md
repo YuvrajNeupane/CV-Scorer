@@ -230,7 +230,7 @@ When something breaks:
 - [x] Phase 2: Detect CVs
 - [x] Phase 3: Core scoring
 - [x] Phase 4: Grammar
-- [ ] Phase 5: Rewrites
+- [x] Phase 5: Rewrites
 - [ ] Phase 6: Shared panel
 - [ ] Phase 7: Chrome extension
 - [ ] Phase 8: Word add-in

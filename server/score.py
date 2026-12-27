@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from server import config, grammar, meaning
+from server import config, grammar, meaning, rewrite
 from server.bullets import MAX_SCORE, Bullet, find_bullets, score_bullet
 from server.detect import headings
 from server.extract import (
@@ -139,9 +139,17 @@ def score(
             _note(
                 "grammar",
                 "The grammar checker is not running, so grammar is not part of the score."
-                if grammar.is_installed()
+                if grammar.languagetool.is_installed()
                 else "The grammar checker is not installed, so grammar is not part of the score. "
                 "Run: python scripts/download_languagetool.py",
+            )
+        )
+
+    if rewrite.status() == "not installed":
+        unavailable.append(
+            _note(
+                "rewrites",
+                "Suggested rewrites are not installed. Run: python scripts/download_ollama.py",
             )
         )
 

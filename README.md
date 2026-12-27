@@ -2,7 +2,7 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: early development.** The local server can read, recognise and score a CV, using a simple web page. Suggested rewrites, the Chrome extension and the Word add-in do not exist yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+> **Status: early development.** The local server can read, recognise and score a CV, using a simple web page. The Chrome extension and the Word add-in do not exist yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
 
 ## What it will do
 
@@ -65,7 +65,7 @@ Windows will be supported first, then macOS.
 | Python | The local server | The tool will not run |
 | Chrome or Microsoft Word | Reading your CV and showing the panel | You need at least one |
 | LanguageTool and Java | Grammar checks. Both are downloaded into the project folder during setup | Everything except grammar still works |
-| Ollama | Suggested rewrites | Everything except rewrites still works |
+| Ollama | Suggested rewrites. It is downloaded into the project folder during setup | Everything except rewrites still works |
 | Node.js | The security certificate that Word requires | Chrome still works |
 
 ## Known limits
@@ -76,6 +76,7 @@ Windows will be supported first, then macOS.
 - **Recognising a CV:** detection works for CVs in English that use common headings, such as Experience and Education. It can miss a CV with unusual headings or no contact details.
 - **Skills:** the tool only knows the skills in its own lists. For a job outside its three fields, it may recognise too few to be reliable, and it will tell you so.
 - **Grammar:** unknown words that look like names or tools are not reported, so a misspelt name or tool will be missed. So will some wrong words that are real words, such as "there" for "their".
+- **Suggested rewrites:** a suggestion that adds a fact is refused, so some bullets get none. The check compares words, not meaning, so always read a suggestion before you use it.
 - **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself or set it to open with a particular document.
 
 ## Contributing
@@ -89,12 +90,15 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python scripts\download_model.py
 .venv\Scripts\python scripts\download_languagetool.py
+.venv\Scripts\python scripts\download_ollama.py
 .venv\Scripts\python -m server.main
 ```
 
 The third command downloads the 91 MB model that compares meaning, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), into `models/`. Without it, the job match uses skills only.
 
 The fourth command downloads [LanguageTool](https://languagetool.org) and a copy of Java for it, about 300 MB in total, into `tools/`. Nothing is installed on Windows. Without them, grammar is left out of the score.
+
+The fifth command downloads [Ollama](https://ollama.com) and the [Qwen3 4B](https://ollama.com/library/qwen3) language model, about 4.2 GB in total, also into `tools/`. Without them, there are no suggested rewrites.
 
 Then open <http://127.0.0.1:8765> to upload a CV, paste a job description and see the score. Press Ctrl+C in PowerShell to stop the server.
 

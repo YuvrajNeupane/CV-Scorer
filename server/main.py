@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import RedirectResponse
 from starlette.staticfiles import StaticFiles
 
-from server import config, grammar, meaning
+from server import config, grammar, meaning, rewrite
 from server.detect import Detection, detect
 from server.extract import Extraction, ExtractError, extract
 from server.score import Score, ScoreError, score
@@ -52,7 +52,16 @@ app.add_middleware(
 )
 
 
-app.mount("/panel", StaticFiles(directory=config.PANEL_PATH, html=True))
+class PanelFiles(StaticFiles):
+    """The page's files. Browsers must check for a new version after an update."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/panel", PanelFiles(directory=config.PANEL_PATH, html=True))
 
 
 @app.get("/")
@@ -65,8 +74,8 @@ def health() -> dict[str, str]:
     """Report which parts of the tool are available."""
     return {
         "server": "running",
-        "grammar": grammar.status(),
-        "ollama": "not set up",
+        "grammar": grammar.languagetool.status(),
+        "ollama": rewrite.status(),
     }
 
 
@@ -117,6 +126,21 @@ async def score_cv(request: Request) -> Score:
         raise HTTPException(422, str(error)) from None
 
 
+class RewriteInput(BaseModel):
+    bullet: str = Field(max_length=config.MAX_BULLET_CHARACTERS)
+    job_description: str = Field("", max_length=config.MAX_SCORE_CHARACTERS)
+
+
+@app.post("/rewrite")
+async def rewrite_bullet(request: Request) -> rewrite.Rewrite:
+    """Suggest a better wording for one bullet."""
+    sent = await _read_json(request, RewriteInput)
+    try:
+        return await run_in_threadpool(rewrite.improve, sent.bullet, sent.job_description)
+    except rewrite.Unavailable as error:
+        raise HTTPException(503, str(error)) from None
+
+
 async def _read_json(request: Request, model: type[Input]) -> Input:
     data = await _read_body(request, config.MAX_TEXT_BYTES)
     try:
@@ -125,7 +149,7 @@ async def _read_json(request: Request, model: type[Input]) -> Input:
         # The full error quotes what was sent, which could be a CV.
         problems = error.errors(include_input=False, include_url=False, include_context=False)
         if any(problem["type"] == "string_too_long" for problem in problems):
-            raise HTTPException(413, "This text is too long to score.") from None
+            raise HTTPException(413, "This text is too long.") from None
         fields = ", ".join(model.model_fields)
         raise HTTPException(422, f"Send JSON with these fields: {fields}.") from None
 
@@ -144,6 +168,6 @@ async def _read_body(request: Request, limit: int) -> bytes:
 
 if __name__ == "__main__":
     # These take several seconds to load, so start before they are needed.
-    for load in (meaning.is_available, grammar.start):
+    for load in (meaning.is_available, grammar.languagetool.start, rewrite.ollama.start):
         Thread(target=load, daemon=True).start()
     uvicorn.run(app, host=config.HOST, port=config.PORT)

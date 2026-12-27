@@ -26,6 +26,9 @@ MAX_TEXT_BYTES = 1024 * 1024
 # The longest CV or job description to score, about 20 pages.
 MAX_SCORE_CHARACTERS = 60_000
 
+# The longest bullet to rewrite.
+MAX_BULLET_CHARACTERS = 1_000
+
 # A document is a CV if it has at least this many points and standard headings.
 # At 6 points, some job adverts and company profiles were accepted too.
 CV_MIN_POINTS = 7
@@ -50,3 +53,10 @@ MEANING_SHARE = 15
 TOOLS_PATH = Path(__file__).resolve().parent.parent / "tools"
 LANGUAGETOOL_PATH = TOOLS_PATH / "LanguageTool-6.6"
 JAVA_PATH = TOOLS_PATH / "java" / "bin" / "java.exe"
+
+# The program and language model that suggest rewrites, saved in the tools
+# folder by scripts/download_ollama.py. A smaller model, such as "qwen3:1.7b",
+# is faster but gives weaker suggestions.
+OLLAMA_PATH = TOOLS_PATH / "ollama"
+OLLAMA_DATA_PATH = TOOLS_PATH / "ollama-data"
+REWRITE_MODEL = "qwen3:4b"

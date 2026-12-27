@@ -3,7 +3,7 @@ import runpy
 import pytest
 from fastapi.testclient import TestClient
 
-from server import config, grammar, main
+from server import config, grammar, main, rewrite
 from server.main import app
 
 LOCAL_URL = f"http://{config.HOST}:{config.PORT}"
@@ -15,22 +15,13 @@ def client():
 
 
 @pytest.mark.parametrize("state", ["not installed", "starting", "running", "not running"])
-def test_health_reports_the_grammar_checker(client, monkeypatch, state):
-    monkeypatch.setattr(grammar, "status", lambda: state)
-
-    assert client.get("/health").json()["grammar"] == state
-
-
-def test_health_reports_each_part(client, monkeypatch):
-    monkeypatch.setattr(grammar, "status", lambda: "not installed")
+def test_health_reports_each_part(client, monkeypatch, state):
+    monkeypatch.setattr(grammar.languagetool, "status", lambda: state)
+    monkeypatch.setattr(rewrite, "status", lambda: "not installed")
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "server": "running",
-        "grammar": "not installed",
-        "ollama": "not set up",
-    }
+    assert response.json() == {"server": "running", "grammar": state, "ollama": "not installed"}
 
 
 def test_localhost_is_accepted(client):
