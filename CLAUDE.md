@@ -19,7 +19,7 @@ Both front ends only send text or files to the server and display the result, so
 5. Do not add features, settings or libraries that are not in this plan without asking.
 6. Check current official documentation for Chrome extensions, Office.js, Ollama and LanguageTool rather than relying on memory.
 7. If something fails twice, stop, explain the cause and offer options.
-8. Commit to Git after each passing phase. Never push without asking me.
+8. Commit to Git and push to GitHub after each passing phase. Never commit anything from the `private/` folder. Ask me before any force push.
 9. Tick the checklist at the bottom when a phase passes.
 10. Use British English in the interface and documentation.
 
