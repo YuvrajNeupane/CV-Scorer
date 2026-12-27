@@ -1,0 +1,42 @@
+# Real CVs for local testing. Never commit these.
+private/
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Certificates and keys
+certs/
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# Downloaded models
+/models/
+*.gguf
+*.safetensors
+
+# Node
+node_modules/
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini

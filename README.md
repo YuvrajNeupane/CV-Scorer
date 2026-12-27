@@ -1,0 +1,86 @@
+# CV Scorer
+
+CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
+
+> **Status: planning stage.** There is nothing to install yet. This page describes how the tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+
+## What it will do
+
+- **Score your CV out of 100**, either against a job description you paste in or against a general profile for your field.
+- **Show missing skills** that the job asks for and your CV does not mention. Only add a skill if you really have it.
+- **Suggest stronger bullet points**, showing the old and new versions with a score for each.
+- **Check grammar** in British English.
+- **Warn about layout problems**, such as columns, tables or scanned pages, that can stop software reading your CV properly.
+
+You will see the same panel, and the same score for the same text, in Chrome and in Word. In Word you can replace a line with one click. In Chrome you can copy the suggestion.
+
+## About the score
+
+**The score is our own estimate. It is not the score any employer's applicant tracking system (ATS) would give you.** Use it to compare versions of your CV, not to predict whether you will get an interview.
+
+| Part | Weight | What it measures |
+|---|---|---|
+| Job match | 50 | Required and preferred skills found, plus similarity of meaning |
+| Writing | 25 | How strong your bullet points are |
+| ATS format | 15 | Readable text, standard headings and a simple layout |
+| Grammar | 10 | Errors relative to the length of the CV |
+
+- The same CV and job description always give the same score. A language model never chooses the number.
+- Repeating a keyword earns nothing extra.
+- Without a job description, the result is labelled "General score" and is less reliable. The first profiles will be data analyst, IT support and hotel management.
+
+## About the suggestions
+
+A suggestion must never add a number, skill, employer or result that is not in your original line. Where a result is missing, you will see a placeholder to fill in yourself:
+
+- **Before:** "Responsible for making Power BI reports."
+- **After:** "Built Power BI reports for [team], reducing [task] by [add your number]."
+
+Your document only changes when you click **Replace**.
+
+## Privacy
+
+- Your CV text stays on your computer. There are no analytics and no cloud services.
+- CV text is not written to logs or saved to disk by the tool.
+- The local server accepts connections only from your own computer, and only from this project's extension and add-in.
+
+You will need an internet connection during setup to download the software and language models.
+
+## How it works
+
+A small Python server on your computer does all the work. The Chrome extension and the Word add-in send it text or files and display the result.
+
+```text
+Chrome extension ──┐
+                   ├──> Local server (127.0.0.1) ──> Score and suggestions
+Word add-in ───────┘
+```
+
+## What you will need
+
+Windows will be supported first, then macOS.
+
+| Software | Used for | Without it |
+|---|---|---|
+| Python | The local server | The tool will not run |
+| Chrome or Microsoft Word | Reading your CV and showing the panel | You need at least one |
+| Java | Grammar checks, using LanguageTool | Everything except grammar still works |
+| Ollama | Suggested rewrites | Everything except rewrites still works |
+| Node.js | The security certificate that Word requires | Chrome still works |
+
+## Known limits
+
+- **PDFs opened from your computer:** Chrome needs you to turn on "Allow access to file URLs" for the extension. You can also choose the file from the panel.
+- **PDFs cannot be edited:** suggestions for a PDF can only be copied.
+- **Scanned PDFs:** a scan with no readable text cannot be scored. You will see a warning instead.
+- **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself or set it to open with a particular document.
+
+## Contributing
+
+[CLAUDE.md](CLAUDE.md) holds the full plan, the scoring rules and the build phases. The project is built one phase at a time, with tests for each.
+
+**Never commit a real CV.** Test files must use invented people, employers and contact details.
+
+## Licence
+
+CV Scorer will be released under the MIT licence.
