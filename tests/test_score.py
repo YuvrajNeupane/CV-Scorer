@@ -142,6 +142,22 @@ def test_closest_profile_is_picked(model, name):
     assert "general_score" in codes(result.warnings)
 
 
+def test_every_field_can_be_chosen():
+    offered = score(cv()).profiles
+
+    files = {path.stem for path in (Path(config.__file__).parent / "profiles").glob("*.json")}
+    assert {choice["id"] for choice in offered} == files - {"general"}
+    for choice in offered:
+        assert score(cv(), profile_id=choice["id"]).profile == choice
+
+
+def test_job_description_takes_priority_over_a_field():
+    result = score(cv(), ANALYST_JOB, profile_id="hotel_management")
+
+    assert result.profile is None
+    assert result.total == score(cv(), ANALYST_JOB).total
+
+
 def test_profile_can_be_changed(model):
     result = score(cv(), profile_id="hotel_management")
 

@@ -55,6 +55,7 @@ class Score:
     label: str
     sub_scores: dict[str, int | None]
     profile: dict[str, str] | None
+    profiles: list[dict[str, str]]  # all that can be chosen without a job description
     found_skills: list[Skill]
     missing_skills: list[Skill]
     bullets: list[Bullet]
@@ -175,6 +176,7 @@ def score(
         label=label,
         sub_scores={name: None if part is None else _round(part) for name, part in parts.items()},
         profile={"id": profile.id, "name": profile.name} if profile else None,
+        profiles=[{"id": choice.id, "name": choice.name} for choice in profiles().values()],
         found_skills=[skill for skill in ordered if skill.name in found],
         missing_skills=[skill for skill in ordered if skill.name not in found],
         bullets=bullets,

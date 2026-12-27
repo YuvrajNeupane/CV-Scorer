@@ -231,7 +231,7 @@ When something breaks:
 - [x] Phase 3: Core scoring
 - [x] Phase 4: Grammar
 - [x] Phase 5: Rewrites
-- [ ] Phase 6: Shared panel
+- [x] Phase 6: Shared panel
 - [ ] Phase 7: Chrome extension
 - [ ] Phase 8: Word add-in
 - [ ] Phase 9: Easy installation

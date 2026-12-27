@@ -48,10 +48,10 @@ p {
   font-weight: 400;
 }
 
-form {
+form,
+#source {
   display: grid;
   gap: 0.4rem;
-  margin-top: 1rem;
 }
 
 label {
@@ -60,6 +60,7 @@ label {
 }
 
 textarea,
+select,
 input[type="file"] {
   box-sizing: border-box;
   width: 100%;
@@ -115,8 +116,21 @@ button:disabled {
   color: var(--green);
 }
 
-#result {
-  border-top: 1px solid var(--line);
+#score {
+  text-align: center;
+}
+
+/* It only gets the focus so that screen readers announce a new score. */
+#score:focus {
+  outline: none;
+}
+
+#score h2 {
+  margin-top: 0;
+}
+
+#field {
+  margin-top: 1rem;
 }
 
 #circle {
@@ -128,7 +142,7 @@ button:disabled {
   border-radius: 50%;
   background:
     radial-gradient(closest-side, var(--page) 80%, transparent 81%),
-    conic-gradient(currentColor calc(var(--score) * 1%), var(--line) 0);
+    conic-gradient(currentColor calc(var(--score, 0) * 1%), var(--line) 0);
 }
 
 #total {
@@ -138,7 +152,7 @@ button:disabled {
 
 #parts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: 0.5rem;
   margin: 1rem 0 0;
 }

@@ -27,7 +27,7 @@ def test_every_file_the_page_needs_is_served_from_here(client):
     page = client.get("/panel/").text
     files = re.findall(r'(?:src|href)="([^"]+)"', page)
 
-    assert {"panel.js", "panel.css"} <= set(files)
+    assert {"panel.js", "page.js", "panel.css"} <= set(files)
     for file in files:
         assert file == "data:," or client.get(f"/panel/{file}").status_code == 200
 
@@ -35,6 +35,14 @@ def test_every_file_the_page_needs_is_served_from_here(client):
 @pytest.mark.parametrize("path", ["/panel/", "/panel/panel.js"])
 def test_browser_checks_for_an_updated_page(client, path):
     assert client.get(path).headers["Cache-Control"] == "no-cache"
+
+
+def test_browser_neither_spell_checks_nor_saves_the_cv(client):
+    boxes = re.findall(r"<textarea[^>]*>", client.get("/panel/").text)
+
+    assert len(boxes) == 2
+    for box in boxes:
+        assert 'spellcheck="false"' in box and 'autocomplete="off"' in box
 
 
 def test_page_contacts_no_other_website():

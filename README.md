@@ -100,7 +100,7 @@ The fourth command downloads [LanguageTool](https://languagetool.org) and a copy
 
 The fifth command downloads [Ollama](https://ollama.com) and the [Qwen3 4B](https://ollama.com/library/qwen3) language model, about 4.2 GB in total, also into `tools/`. Without them, there are no suggested rewrites.
 
-Then open <http://127.0.0.1:8765> to upload a CV, paste a job description and see the score. Press Ctrl+C in PowerShell to stop the server.
+Then open <http://127.0.0.1:8765> to use the panel. Paste your CV or choose a file, add a job description if you have one, and select **Score my CV**. Without a job description, you can choose which field to compare your CV with. Press Ctrl+C in PowerShell to stop the server.
 
 To see the text and layout warnings for a file:
 

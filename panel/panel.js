@@ -1,5 +1,8 @@
 "use strict";
 
+// The part that Chrome, Word and the web page share. Each of them gets the CV
+// in its own way, and then calls startPanel().
+
 const $ = (id) => document.getElementById(id);
 
 const PARTS = {
@@ -18,6 +21,7 @@ async function send(path, body) {
   try {
     response = await fetch(path, { method: "POST", body });
   } catch {
+    checkHealth();
     throw new Error("The local server is not running. Start it, then try again.");
   }
   const answer = await response.json().catch(() => ({}));
@@ -29,10 +33,40 @@ async function send(path, body) {
 
 /** Return a file's text, and its layout warnings if the layout can be checked. */
 async function read(file) {
-  if (file.name.toLowerCase().endsWith(".txt")) {
-    return { text: await file.text(), warnings: null };
+  let data;
+  try {
+    data = await file.arrayBuffer();
+  } catch {
+    throw new Error("This file could not be read. Choose it again.");
   }
-  return send("/extract", file);
+  if (file.name.toLowerCase().endsWith(".txt")) {
+    return { text: new TextDecoder().decode(data), warnings: null };
+  }
+  return send("/extract", data);
+}
+
+let healthTimer;
+
+/** Say which parts are starting or unavailable, and keep checking while that may change. */
+async function checkHealth() {
+  clearTimeout(healthTimer);
+  let health;
+  try {
+    health = await (await fetch("/health")).json();
+  } catch {
+    $("health").textContent = "The local server is not running. Start it to use this page.";
+    healthTimer = setTimeout(checkHealth, 3000);
+    return;
+  }
+  const parts = { Grammar: health.grammar, "Suggested rewrites": health.ollama };
+  const names = (test) => Object.keys(parts).filter((name) => test(parts[name])).join(", ");
+  const starting = names((status) => status === "starting");
+  const missing = names((status) => !["starting", "running"].includes(status));
+  const messages = [];
+  if (starting) messages.push(`Still starting: ${starting}. The first score may take longer.`);
+  if (missing) messages.push(`Not available: ${missing}. The rest still works.`);
+  $("health").textContent = messages.join(" ") || "Everything is ready.";
+  if (starting) healthTimer = setTimeout(checkHealth, 3000);
 }
 
 /** Add an element. Text is never treated as HTML, because it comes from a file. */
@@ -83,6 +117,8 @@ function addSuggestion(parent, bullet, job) {
       add(box, "p", error.message, "error");
     } finally {
       buttons.forEach((other) => (other.disabled = false));
+      // Disabling a button takes the keyboard focus away from it.
+      if (document.activeElement === document.body) button.focus({ preventScroll: true });
     }
   });
 }
@@ -96,7 +132,16 @@ function show(result, layout, job) {
   $("total").textContent = result.total;
   $("circle").className = colour(result.total);
   $("circle").style.setProperty("--score", result.total);
-  $("profile").textContent = result.profile ? `Compared with: ${result.profile.name}` : "";
+  $("field").hidden = !result.profile;
+  if (result.profile) {
+    const chosen = $("profile").value;
+    $("profile").replaceChildren();
+    for (const { id, name } of [{ id: "", name: "Closest to my CV" }, ...result.profiles]) {
+      add($("profile"), "option", name).value = id;
+    }
+    $("profile").value = chosen;
+    $("closest").textContent = chosen ? "" : `Closest: ${result.profile.name}`;
+  }
 
   $("parts").replaceChildren();
   for (const [name, title] of Object.entries(PARTS)) {
@@ -148,39 +193,76 @@ function say(message, isError = false) {
   $("status").className = isError ? "error" : "";
 }
 
-$("job-file").addEventListener("change", async () => {
-  const file = $("job-file").files[0];
-  if (!file) return;
-  try {
-    $("job").value = (await read(file)).text;
-    say("Job description added. Check the text in the box.");
-  } catch (error) {
-    say(error.message, true);
-  }
-});
-
-$("form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  $("submit").disabled = true;
+/** Empty the panel, so that an old score is never taken for a new one. */
+function clear() {
+  $("label").textContent = "No score yet";
+  $("total").textContent = "–";
+  $("circle").className = "";
+  $("circle").style.setProperty("--score", 0);
   $("result").hidden = true;
-  say("Scoring… The first score after starting the server can take about 30 seconds.");
-  const job = $("job").value;
-  try {
-    const cv = await read($("cv").files[0]);
-    const result = await send(
-      "/score",
-      JSON.stringify({
-        cv_text: cv.text,
-        job_description: job,
-        layout_warnings: cv.warnings && cv.warnings.map((warning) => warning.code),
-      }),
-    );
-    show(result, cv.warnings, job);
-    say("");
-    $("result").scrollIntoView();
-  } catch (error) {
-    say(error.message, true);
-  } finally {
-    $("submit").disabled = false;
+}
+
+/** Call use() with the text and layout warnings of each file chosen in a file picker. */
+function onFile(picker, use) {
+  // Without this, choosing the same file again after editing it does nothing.
+  picker.addEventListener("click", () => (picker.value = ""));
+  picker.addEventListener("change", async () => {
+    const file = picker.files[0];
+    if (!file) return;
+    say("Reading the file…");
+    try {
+      use(await read(file));
+      say("File added. Check the text in the box.");
+    } catch (error) {
+      picker.value = ""; // the box still has the old text, so do not show the new name
+      say(error.message, true);
+    }
+  });
+}
+
+/**
+ * Make the panel work. getCv() returns the CV as { text, warnings }, where the
+ * warnings are those of /extract, or null if the layout is unknown.
+ */
+function startPanel(getCv) {
+  let latest = 0;
+
+  async function scoreCv() {
+    const turn = ++latest;
+    $("submit").disabled = true;
+    say("Scoring… The first score after starting the server can take about 30 seconds.");
+    const job = $("job").value;
+    try {
+      const cv = await getCv();
+      const result = await send(
+        "/score",
+        JSON.stringify({
+          cv_text: cv.text,
+          job_description: job,
+          profile: $("profile").value || null,
+          layout_warnings: cv.warnings && cv.warnings.map((warning) => warning.code),
+        }),
+      );
+      if (turn !== latest) return false;
+      show(result, cv.warnings, job);
+      say("");
+      return true;
+    } catch (error) {
+      if (turn !== latest) return false;
+      clear();
+      say(error.message, true);
+      return false;
+    } finally {
+      if (turn === latest) $("submit").disabled = false;
+    }
   }
-});
+
+  $("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clear();
+    if (await scoreCv()) $("score").focus();
+  });
+  $("profile").addEventListener("change", scoreCv);
+  onFile($("job-file"), ({ text }) => ($("job").value = text));
+  checkHealth();
+}
