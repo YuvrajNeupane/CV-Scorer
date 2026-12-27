@@ -1,0 +1,37 @@
+{
+  "name": "Hotel management",
+  "titles": ["hotel manager", "duty manager", "front office manager", "operations manager", "guest services manager", "general manager", "front desk manager", "front office supervisor", "hotel supervisor"],
+  "typical_work": [
+    "Lead front office, housekeeping and restaurant teams.",
+    "Handle guest complaints and improve guest satisfaction.",
+    "Manage budgets, control costs and increase room revenue.",
+    "Plan staff rotas and train new starters.",
+    "Keep to health, safety and food hygiene standards.",
+    "Oversee reservations, check-in and check-out."
+  ],
+  "skills": [
+    {"name": "Guest services", "also": ["guest service", "guest relations", "guest experience", "guest satisfaction"], "core": true},
+    {"name": "Front office", "also": ["front desk", "reception", "front of house"], "core": true},
+    {"name": "Housekeeping", "core": true},
+    {"name": "Team leadership", "also": ["team management", "staff management", "managing staff", "people management", "led a team", "lead a team", "leading a team", "managed a team"], "core": true},
+    {"name": "Budgeting", "also": ["budget", "budget management", "budgetary control", "cost control"], "core": true},
+    {"name": "Revenue management", "also": ["yield management", "RevPAR", "room revenue"], "core": true},
+    {"name": "Reservations", "also": ["booking system", "booking systems", "room bookings"], "core": true},
+    {"name": "Health and safety", "also": ["health & safety", "fire safety"], "core": true},
+    {"name": "Property management system", "also": ["Opera PMS", "Oracle Opera", "Mews", "Cloudbeds", "property management systems"]},
+    {"name": "Food and beverage", "also": ["food & beverage", "F&B", "restaurant service", "restaurant operations"]},
+    {"name": "Food hygiene", "also": ["food safety", "HACCP"]},
+    {"name": "Rota planning", "also": ["rotas", "staff scheduling", "rostering"]},
+    {"name": "Staff training", "also": ["training staff", "trained staff", "trained new", "training new", "onboarding"]},
+    {"name": "Recruitment", "also": ["recruiting staff", "recruited", "hiring staff", "staff hiring"]},
+    {"name": "Complaint handling", "also": ["handling complaints", "complaints", "complaint resolution"]},
+    {"name": "Events management", "also": ["event management", "conferences", "banqueting", "weddings"]},
+    {"name": "Occupancy", "also": ["occupancy rates"]},
+    {"name": "Stock control", "also": ["inventory control", "stock management", "stock ordering"]},
+    {"name": "Sales and marketing", "also": ["hotel sales", "upselling"]},
+    {"name": "Hospitality"},
+    {"name": "Licensing", "also": ["personal licence", "premises licence"]},
+    {"name": "Payroll"},
+    {"name": "Online travel agents", "also": ["OTA", "OTAs", "Booking.com", "Expedia"]}
+  ]
+}

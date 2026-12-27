@@ -40,9 +40,9 @@ def detect(text: str) -> Detection:
     top = "\n".join(lines[:TOP_LINES])
     signals = []
 
-    headings = _headings(lines)
-    if headings:
-        signals.append(Signal("headings", min(len(headings), MAX_HEADINGS), headings))
+    found = headings(lines)
+    if found:
+        signals.append(Signal("headings", min(len(found), MAX_HEADINGS), found))
 
     contact = [
         name for name, pattern in (("email", _EMAIL), ("phone", _PHONE)) if pattern.search(top)
@@ -61,7 +61,7 @@ def detect(text: str) -> Detection:
 
     # Joined with line breaks, because a range can be split over two lines.
     joined = "\n".join(lines)
-    ranges = list(_DATE_RANGE.finditer(joined))
+    ranges = list(DATE_RANGE.finditer(joined))
     if len(ranges) >= 2:
         signals.append(Signal("date ranges", 2, [f"{len(ranges)} date ranges"]))
 
@@ -71,7 +71,7 @@ def detect(text: str) -> Detection:
 
     points = sum(signal.points for signal in signals)
     return Detection(
-        is_cv=points >= config.CV_MIN_POINTS and len(headings) >= config.CV_MIN_HEADINGS,
+        is_cv=points >= config.CV_MIN_POINTS and len(found) >= config.CV_MIN_HEADINGS,
         confidence=points / MAX_POINTS,
         points=points,
         signals=signals,
@@ -99,26 +99,25 @@ _HEADING_PATTERNS = {name: re.compile(pattern) for name, pattern in _HEADINGS.it
 _SPACED_LETTERS = re.compile(r"(?:\w ){3,}\w")
 
 
-def _headings(lines: list[str]) -> list[str]:
+def heading_name(line: str) -> str | None:
+    """Return the standard name of a heading, or None if the line is not one."""
+    line = line.strip()
+    if _SPACED_LETTERS.fullmatch(line):
+        line = line.replace(" ", "")  # E X P E R I E N C E
+    words = re.sub(r"[^a-z&/ ]", " ", line.lower()).split()
+    if not 1 <= len(words) <= LONGEST_HEADING:
+        return None
+    # A shared heading, such as "Education and Training", counts once.
+    for part in re.split(r" (?:and|&|/) |/", " ".join(words)):
+        for name, pattern in _HEADING_PATTERNS.items():
+            if pattern.fullmatch(part):
+                return name
+    return None
+
+
+def headings(lines: list[str]) -> list[str]:
     """List the standard headings that appear on a short line of their own."""
-    found = []
-    for line in lines:
-        if _SPACED_LETTERS.fullmatch(line):
-            line = line.replace(" ", "")  # E X P E R I E N C E
-        words = re.sub(r"[^a-z&/ ]", " ", line.lower()).split()
-        if not 1 <= len(words) <= LONGEST_HEADING:
-            continue
-        # A shared heading, such as "Education and Training", counts once.
-        for part in re.split(r" (?:and|&|/) |/", " ".join(words)):
-            name = next(
-                (name for name, pattern in _HEADING_PATTERNS.items() if pattern.fullmatch(part)),
-                None,
-            )
-            if name:
-                if name not in found:
-                    found.append(name)
-                break
-    return found
+    return list(dict.fromkeys(name for line in lines if (name := heading_name(line))))
 
 
 # --- Contact details and links ---------------------------------------------
@@ -140,7 +139,7 @@ _MONTH = (
 _YEAR = r"(?:19|20)\d\d"
 _DAY = r"(?:\d{1,2}(?:st|nd|rd|th)?\s)?"
 _DATE = rf"(?:{_DAY}{_MONTH},?\s{_YEAR}|(?:\d\d?/)?\d\d?/{_YEAR}|{_YEAR})"
-_DATE_RANGE = re.compile(
+DATE_RANGE = re.compile(
     rf"\b(?:{_DATE}|{_MONTH})\s?(?:[-–—]|to|until|till)\s?"
     rf"(?:{_DATE}|present|current|now|ongoing|today|date)\b(?![-/]\d)",
     re.I,

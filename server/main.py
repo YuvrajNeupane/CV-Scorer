@@ -1,16 +1,20 @@
 """The local server and its API routes."""
 
-from typing import Annotated
+from threading import Thread
+from typing import Annotated, TypeVar
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from server import config
+from server import config, meaning
 from server.detect import Detection, detect
 from server.extract import Extraction, ExtractError, extract
+from server.score import Score, ScoreError, score
+
+Input = TypeVar("Input", bound=BaseModel)
 
 # FastAPI can send request details and errors to another computer if certain
 # environment variables are set. CV text must stay here, so all of it is off.
@@ -74,16 +78,46 @@ class DetectInput(BaseModel):
     text: str
 
 
+class ScoreInput(BaseModel):
+    cv_text: str = Field(max_length=config.MAX_SCORE_CHARACTERS)
+    job_description: str = Field("", max_length=config.MAX_SCORE_CHARACTERS)
+    profile: str | None = None
+    layout_warnings: list[str] | None = None
+
+
 @app.post("/detect")
 async def detect_cv(request: Request) -> Detection:
     """Say whether the text, sent as {"text": "..."}, looks like a CV."""
+    sent = await _read_json(request, DetectInput)
+    return await run_in_threadpool(detect, sent.text)
+
+
+@app.post("/score")
+async def score_cv(request: Request) -> Score:
+    """Score a CV against a job description, or against a profile without one.
+
+    The layout warnings are the codes returned by /extract.
+    """
+    sent = await _read_json(request, ScoreInput)
+    try:
+        return await run_in_threadpool(
+            score, sent.cv_text, sent.job_description, sent.profile, sent.layout_warnings
+        )
+    except ScoreError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+async def _read_json(request: Request, model: type[Input]) -> Input:
     data = await _read_body(request, config.MAX_TEXT_BYTES)
     try:
-        text = DetectInput.model_validate_json(data).text
-    except ValidationError:
-        # The original error quotes what was sent, which could be a CV.
-        raise HTTPException(422, 'Send the text as {"text": "..."}.') from None
-    return await run_in_threadpool(detect, text)
+        return model.model_validate_json(data)
+    except ValidationError as error:
+        # The full error quotes what was sent, which could be a CV.
+        problems = error.errors(include_input=False, include_url=False, include_context=False)
+        if any(problem["type"] == "string_too_long" for problem in problems):
+            raise HTTPException(413, "This text is too long to score.") from None
+        fields = ", ".join(model.model_fields)
+        raise HTTPException(422, f"Send JSON with these fields: {fields}.") from None
 
 
 async def _read_body(request: Request, limit: int) -> bytes:
@@ -99,4 +133,6 @@ async def _read_body(request: Request, limit: int) -> bytes:
 
 
 if __name__ == "__main__":
+    # Loading the model takes several seconds, so start before it is needed.
+    Thread(target=meaning.is_available, daemon=True).start()
     uvicorn.run(app, host=config.HOST, port=config.PORT)

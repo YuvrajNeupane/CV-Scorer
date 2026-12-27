@@ -228,7 +228,7 @@ When something breaks:
 - [x] Phase 0: Set up
 - [x] Phase 1: Read files
 - [x] Phase 2: Detect CVs
-- [ ] Phase 3: Core scoring
+- [x] Phase 3: Core scoring
 - [ ] Phase 4: Grammar
 - [ ] Phase 5: Rewrites
 - [ ] Phase 6: Shared panel

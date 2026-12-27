@@ -1,5 +1,7 @@
 """Settings for the local server."""
 
+from pathlib import Path
+
 # Keep this on the loopback address so other computers can never connect.
 HOST = "127.0.0.1"
 PORT = 8765
@@ -15,10 +17,27 @@ ALLOWED_ORIGINS: list[str] = []
 # The largest file that can be sent to /extract.
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
-# The longest text that can be sent to /detect.
+# The most text that can be sent to /detect or /score.
 MAX_TEXT_BYTES = 1024 * 1024
+
+# The longest CV or job description to score, about 20 pages.
+MAX_SCORE_CHARACTERS = 60_000
 
 # A document is a CV if it has at least this many points and standard headings.
 # At 6 points, some job adverts and company profiles were accepted too.
 CV_MIN_POINTS = 7
 CV_MIN_HEADINGS = 2
+
+# The model that compares meaning, saved by scripts/download_model.py. The
+# revision is fixed so that everyone gets the same model and the same scores.
+MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "all-MiniLM-L6-v2"
+
+# How much each part counts towards the total out of 100. A part that is not
+# available is left out, and the others are scaled up to fill its place.
+WEIGHTS = {"job_match": 50, "writing": 25, "ats_format": 15, "grammar": 10}
+
+# Within the job match: skills found, and similarity of meaning.
+SKILLS_SHARE = 35
+MEANING_SHARE = 15

@@ -2,7 +2,7 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: early development.** The local server can read a PDF or Word file and tell whether it is a CV, but it cannot score one yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+> **Status: early development.** The local server can read, recognise and score a CV from the command line. Grammar checks, suggested rewrites, the Chrome extension and the Word add-in do not exist yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
 
 ## What it will do
 
@@ -74,6 +74,7 @@ Windows will be supported first, then macOS.
 - **PDFs cannot be edited:** suggestions for a PDF can only be copied.
 - **Scanned PDFs:** a scan with no readable text cannot be scored. You will see a warning instead.
 - **Recognising a CV:** detection works for CVs in English that use common headings, such as Experience and Education. It can miss a CV with unusual headings or no contact details.
+- **Skills:** the tool only knows the skills in its own lists. For a job outside its three fields, it may recognise too few to be reliable, and it will tell you so.
 - **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself or set it to open with a particular document.
 
 ## Contributing
@@ -85,8 +86,11 @@ To run the server from source on Windows, you need Python 3.11 or later. In Powe
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python scripts\download_model.py
 .venv\Scripts\python -m server.main
 ```
+
+The third command downloads the 91 MB model that compares meaning, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), into `models/`. Without it, the job match uses skills only.
 
 Then open <http://127.0.0.1:8765/health>. Press Ctrl+C in PowerShell to stop the server.
 
@@ -101,6 +105,16 @@ To check whether a file is recognised as a CV:
 ```powershell
 .venv\Scripts\python -m server.detect private\my-cv.pdf
 ```
+
+To score a CV against a job description, saved as a PDF, Word or text file:
+
+```powershell
+.venv\Scripts\python -m server.score private\my-cv.pdf private\job.txt
+```
+
+Leave out the job description to get a general score.
+
+To support a new field of work, add a JSON file to `server/profiles/`, using one of the existing files as a guide.
 
 To run the tests:
 

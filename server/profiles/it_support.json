@@ -1,0 +1,41 @@
+{
+  "name": "IT support",
+  "titles": ["it support", "service desk", "help desk", "helpdesk", "support technician", "desktop support", "support analyst", "it technician", "systems administrator", "support engineer"],
+  "typical_work": [
+    "Answer support requests by phone, email and in person.",
+    "Set up, repair and replace laptops, printers and other equipment.",
+    "Create user accounts and manage access and passwords.",
+    "Find the cause of hardware, software and network faults.",
+    "Record and update tickets and meet response times.",
+    "Write guides that help staff solve common problems."
+  ],
+  "skills": [
+    {"name": "Technical support", "also": ["IT support", "desktop support", "user support", "first line support", "1st line support", "second line support", "2nd line support"], "core": true},
+    {"name": "Troubleshooting", "also": ["fault finding", "diagnosing faults", "problem diagnosis"], "core": true},
+    {"name": "Windows", "also": ["Windows 10", "Windows 11", "Microsoft Windows"], "core": true},
+    {"name": "Microsoft 365", "also": ["Office 365", "M365", "O365"], "core": true},
+    {"name": "Active Directory", "also": ["Entra ID", "Azure AD", "Azure Active Directory"], "core": true},
+    {"name": "Ticketing systems", "also": ["ticketing system", "ticketing", "ServiceNow", "Zendesk", "Freshdesk", "Jira Service Management", "tickets"], "core": true},
+    {"name": "Networking", "also": ["TCP/IP", "LAN", "WAN", "computer networks", "network support"], "core": true},
+    {"name": "Hardware support", "also": ["hardware repair", "computer hardware", "hardware", "PC repair"], "core": true},
+    {"name": "Windows Server"},
+    {"name": "macOS", "also": ["Mac OS", "Mac support"]},
+    {"name": "Linux", "also": ["Ubuntu", "Red Hat"]},
+    {"name": "DNS", "also": ["DHCP"]},
+    {"name": "VPN", "also": ["VPNs"]},
+    {"name": "Remote support", "also": ["remote desktop", "TeamViewer", "AnyDesk"]},
+    {"name": "Mobile device management", "also": ["MDM", "Intune", "Microsoft Intune", "Jamf"]},
+    {"name": "Printers", "also": ["printer support"]},
+    {"name": "Cybersecurity", "also": ["cyber security", "information security", "antivirus", "endpoint security"]},
+    {"name": "Backups", "also": ["backup and recovery", "data backup", "disaster recovery"]},
+    {"name": "PowerShell"},
+    {"name": "Virtualisation", "also": ["virtualization", "VMware", "Hyper-V"]},
+    {"name": "Microsoft Azure", "also": ["Azure"]},
+    {"name": "AWS", "also": ["Amazon Web Services"]},
+    {"name": "ITIL"},
+    {"name": "CompTIA A+", "also": ["CompTIA"]},
+    {"name": "Asset management", "also": ["IT asset management"]},
+    {"name": "SharePoint", "also": ["OneDrive"]},
+    {"name": "User accounts", "also": ["account management for users", "password resets", "password reset"]}
+  ]
+}
