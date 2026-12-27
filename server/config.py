@@ -11,8 +11,11 @@ PORT = 8765
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 # Websites and extensions whose requests are accepted. Browsers name the sender
-# in the Origin header. This stays empty until the panel and add-ins exist.
-ALLOWED_ORIGINS: list[str] = []
+# in the Origin header. For now, only the page served by this server is allowed.
+ALLOWED_ORIGINS = [f"http://{host}:{PORT}" for host in ALLOWED_HOSTS]
+
+# The web page where a CV can be uploaded and scored.
+PANEL_PATH = Path(__file__).resolve().parent.parent / "panel"
 
 # The largest file that can be sent to /extract.
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024

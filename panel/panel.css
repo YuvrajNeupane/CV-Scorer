@@ -1,0 +1,184 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1d2430, #e8ebf0);
+  --quiet: light-dark(#586274, #a4adbb);
+  --page: light-dark(#f5f6f8, #14181f);
+  --card: light-dark(#ffffff, #1e242d);
+  --line: light-dark(#d5dae2, #38414e);
+  --accent: light-dark(#1f5fbf, #7fb0ff);
+  --red: light-dark(#b3261e, #ff8a80);
+  --amber: light-dark(#8f5a00, #ffc04d);
+  --green: light-dark(#1b6e3c, #6fd693);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 1.75rem 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0.25rem 0;
+}
+
+.quiet {
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+form {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+label {
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+
+textarea,
+input[type="file"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.7rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: light-dark(#ffffff, #10151c);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#status {
+  min-height: 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.error,
+.red {
+  color: var(--red);
+}
+
+.amber {
+  color: var(--amber);
+}
+
+.green {
+  color: var(--green);
+}
+
+#result {
+  border-top: 1px solid var(--line);
+}
+
+#circle {
+  display: grid;
+  place-items: center;
+  width: 8.5rem;
+  aspect-ratio: 1;
+  margin: 1rem auto;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--page) 80%, transparent 81%),
+    conic-gradient(currentColor calc(var(--score) * 1%), var(--line) 0);
+}
+
+#total {
+  font-size: 2.75rem;
+  font-weight: 700;
+}
+
+#parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+
+#parts div {
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+#parts dt {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+#parts dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+ul {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+#bullets {
+  padding: 0;
+  list-style: none;
+}
+
+#bullets li {
+  display: grid;
+  grid-template-columns: 3.25rem 1fr;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#bullets strong {
+  font-variant-numeric: tabular-nums;
+}

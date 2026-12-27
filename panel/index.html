@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; form-action 'none'; base-uri 'none'"
+    />
+    <title>CV Scorer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <main>
+      <h1>CV Scorer</h1>
+      <p class="quiet">Your files stay on this computer. They are not saved or uploaded to the internet.</p>
+
+      <form id="form">
+        <label for="cv">Your CV <span class="quiet">(PDF, .docx or .txt)</span></label>
+        <input type="file" id="cv" accept=".pdf,.docx,.txt" required />
+
+        <label for="job">Job description <span class="quiet">(optional)</span></label>
+        <textarea id="job" rows="8" placeholder="Paste the job description here"></textarea>
+        <label for="job-file" class="quiet">Or choose a file to fill the box</label>
+        <input type="file" id="job-file" accept=".pdf,.docx,.txt" />
+
+        <button type="submit" id="submit">Score my CV</button>
+      </form>
+
+      <p id="status" role="status"></p>
+
+      <section id="result" hidden>
+        <h2 id="label"></h2>
+        <div id="circle"><span id="total"></span></div>
+        <p class="quiet">This is our own estimate, not any employer's real ATS score.</p>
+        <p id="profile"></p>
+
+        <dl id="parts"></dl>
+
+        <div id="missing">
+          <h2>Missing skills</h2>
+          <p class="quiet">Only add a skill if you really have it.</p>
+          <ul id="skills"></ul>
+        </div>
+
+        <h2>Bullet points</h2>
+        <ul id="bullets"></ul>
+
+        <h2>Notes</h2>
+        <ul id="notes"></ul>
+      </section>
+    </main>
+    <script src="panel.js"></script>
+  </body>
+</html>

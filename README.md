@@ -2,7 +2,7 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: early development.** The local server can read, recognise and score a CV from the command line. Grammar checks, suggested rewrites, the Chrome extension and the Word add-in do not exist yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+> **Status: early development.** The local server can read, recognise and score a CV, using a simple web page. Grammar checks, suggested rewrites, the Chrome extension and the Word add-in do not exist yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
 
 ## What it will do
 
@@ -92,7 +92,7 @@ python -m venv .venv
 
 The third command downloads the 91 MB model that compares meaning, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), into `models/`. Without it, the job match uses skills only.
 
-Then open <http://127.0.0.1:8765/health>. Press Ctrl+C in PowerShell to stop the server.
+Then open <http://127.0.0.1:8765> to upload a CV, paste a job description and see the score. Press Ctrl+C in PowerShell to stop the server.
 
 To see the text and layout warnings for a file:
 
@@ -106,7 +106,7 @@ To check whether a file is recognised as a CV:
 .venv\Scripts\python -m server.detect private\my-cv.pdf
 ```
 
-To score a CV against a job description, saved as a PDF, Word or text file:
+To score a CV without the web page, against a job description saved as a PDF, Word or text file:
 
 ```powershell
 .venv\Scripts\python -m server.score private\my-cv.pdf private\job.txt

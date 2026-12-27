@@ -8,6 +8,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.responses import RedirectResponse
+from starlette.staticfiles import StaticFiles
 
 from server import config, meaning
 from server.detect import Detection, detect
@@ -48,6 +50,14 @@ app.add_middleware(
     allowed_hosts=config.ALLOWED_HOSTS,
     www_redirect=False,
 )
+
+
+app.mount("/panel", StaticFiles(directory=config.PANEL_PATH, html=True))
+
+
+@app.get("/")
+def home() -> RedirectResponse:
+    return RedirectResponse("/panel/")
 
 
 @app.get("/health")
