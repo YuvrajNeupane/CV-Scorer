@@ -1,0 +1,16 @@
+Curriculum Vitae
+Name: Jamie Unreal
+Phone: 07700 900111
+Email: jamie@example.com
+Work History:
+Head Chef at The Pretend Arms
+From April 2018 until now
+I run a kitchen of six and plan the seasonal menu.
+Sous Chef at Madeup Bistro
+From 2014 to 2018
+I ran the grill section and ordered fresh produce.
+Qualifications:
+Level 3 Diploma in Professional Cookery
+Level 3 Food Safety
+Skills:
+Menu planning, stock control, allergen awareness

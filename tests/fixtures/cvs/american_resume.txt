@@ -1,0 +1,13 @@
+Taylor Pretend
+Exampleville, OH | (555) 010-0199 | taylor@example.com | LinkedIn | GitHub
+PROFESSIONAL SUMMARY
+Software engineer focused on payment systems.
+PROFESSIONAL EXPERIENCE
+Senior Software Engineer | Example Payments Inc. | 01/2020 - Current
+- Reduced failed payments by 12% by redesigning the retry process.
+Software Engineer | Pretend Apps LLC | 06/2015 - 12/2019
+- Shipped the first Android version of the app.
+EDUCATION
+B.S. Computer Engineering, Example State University
+TECHNICAL SKILLS
+Java, Kotlin, AWS, PostgreSQL

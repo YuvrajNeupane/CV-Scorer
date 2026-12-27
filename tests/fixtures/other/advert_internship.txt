@@ -1,0 +1,13 @@
+Data Internship 2026
+Contoso Example plc
+careers@example.com | linkedin.com/company/contoso-example
+Programme dates
+June 2026 – August 2026
+Overview
+Interns join one of our three data teams.
+Education
+You should be in your second year of university.
+Skills
+Some Python or R.
+Projects
+Past interns built a delivery tracker.

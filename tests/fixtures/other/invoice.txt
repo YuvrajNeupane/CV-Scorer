@@ -1,0 +1,13 @@
+INVOICE
+Example Web Design Ltd
+accounts@example.com | 01632 960333
+Invoice number: 1042
+Invoice date: 01/10/2025
+Bill to: Fabrikam Example Ltd
+Description Quantity Price
+Website maintenance, Jul 2025 – Sep 2025 3 £450.00
+Hosting, Oct 2025 – Sep 2026 1 £120.00
+Subtotal £570.00
+VAT £114.00
+Total £684.00
+Payment is due within 30 days.

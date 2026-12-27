@@ -1,0 +1,17 @@
+Alex Specimen
+alex.specimen@example.com
+github.com/alexspecimen
+Personal Statement
+Recent computer science graduate looking for a first role in software testing.
+Education
+BSc Computer Science, University of Exampleton
+Sept 2022 – June 2025
+A levels: Maths, Physics, Computing
+Sept 2020 – June 2022
+Projects
+Bus timetable dashboard
+• Showed live arrival times for 60 stops using open data.
+Technical Skills
+Python, JavaScript, Git, pytest
+Interests
+Climbing and chess

@@ -1,0 +1,12 @@
+Project report: bus timetable dashboard
+Summary
+The dashboard went live in June 2025.
+Background
+The council asked for live arrival times.
+Timeline
+Design, Jan 2025 – Feb 2025
+Build, Mar 2025 – May 2025
+Skills
+The team learned to use open transport data.
+Next steps
+Add train times.

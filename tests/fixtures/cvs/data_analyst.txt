@@ -1,0 +1,14 @@
+Morgan Example
+Exampleton | 07700 900123 | morgan@example.com | linkedin.com/in/morgan-example
+Summary
+Data analyst with five years of experience in retail and logistics reporting.
+Experience
+Data Analyst, Northwind Example Ltd Jul 2019 – Sep 2025
+• Built weekly sales reports in Excel and Power BI for twelve regional managers.
+• Cut report preparation time by 40% by automating the monthly data checks.
+Junior Analyst, Contoso Example plc Jan 2017 – Jun 2019
+• Cleaned survey data for a national study.
+Education
+BSc Mathematics, University of Exampleton 2014 – 2017
+Skills
+Python, SQL, Power BI, Excel

@@ -100,7 +100,7 @@ Add points for each signal:
 | Two or more date ranges, such as "Jul 2019 – Sep 2025" | 2 |
 | Job titles near date ranges | 1 |
 
-Treat it as a CV at 6 points or more **and** at least 2 headings. Otherwise stay quiet. Job adverts also contain words such as "experience" and "skills", so include adverts, cover letters, invoices and essays in the tests. Tune the threshold from test results.
+Treat it as a CV at 7 points or more **and** at least 2 headings. Otherwise stay quiet. Job adverts also contain words such as "experience" and "skills", so include adverts, cover letters, invoices and essays in the tests. Tune the threshold from test results.
 
 ## How the score works
 
@@ -227,7 +227,7 @@ When something breaks:
 
 - [x] Phase 0: Set up
 - [x] Phase 1: Read files
-- [ ] Phase 2: Detect CVs
+- [x] Phase 2: Detect CVs
 - [ ] Phase 3: Core scoring
 - [ ] Phase 4: Grammar
 - [ ] Phase 5: Rewrites

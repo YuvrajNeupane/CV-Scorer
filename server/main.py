@@ -5,9 +5,11 @@ from typing import Annotated
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from server import config
+from server.detect import Detection, detect
 from server.extract import Extraction, ExtractError, extract
 
 # FastAPI can send request details and errors to another computer if certain
@@ -68,6 +70,22 @@ async def extract_file(request: Request) -> Extraction:
         raise HTTPException(error.status, error.message) from None
 
 
+class DetectInput(BaseModel):
+    text: str
+
+
+@app.post("/detect")
+async def detect_cv(request: Request) -> Detection:
+    """Say whether the text, sent as {"text": "..."}, looks like a CV."""
+    data = await _read_body(request, config.MAX_TEXT_BYTES)
+    try:
+        text = DetectInput.model_validate_json(data).text
+    except ValidationError:
+        # The original error quotes what was sent, which could be a CV.
+        raise HTTPException(422, 'Send the text as {"text": "..."}.') from None
+    return await run_in_threadpool(detect, text)
+
+
 async def _read_body(request: Request, limit: int) -> bytes:
     """Read the request in memory, stopping as soon as it is too large."""
     body = bytearray()
@@ -75,7 +93,7 @@ async def _read_body(request: Request, limit: int) -> bytes:
         body += chunk
         if len(body) > limit:
             raise HTTPException(
-                413, f"The file is too large. The limit is {limit // (1024 * 1024)} MB."
+                413, f"This is too large. The limit is {limit // (1024 * 1024)} MB."
             )
     return bytes(body)
 

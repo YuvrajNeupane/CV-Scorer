@@ -2,7 +2,7 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: early development.** The local server can read the text of a PDF or Word file, but it cannot score a CV yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+> **Status: early development.** The local server can read a PDF or Word file and tell whether it is a CV, but it cannot score one yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
 
 ## What it will do
 
@@ -73,6 +73,7 @@ Windows will be supported first, then macOS.
 - **PDFs opened from your computer:** Chrome needs you to turn on "Allow access to file URLs" for the extension. You can also choose the file from the panel.
 - **PDFs cannot be edited:** suggestions for a PDF can only be copied.
 - **Scanned PDFs:** a scan with no readable text cannot be scored. You will see a warning instead.
+- **Recognising a CV:** detection works for CVs in English that use common headings, such as Experience and Education. It can miss a CV with unusual headings or no contact details.
 - **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself or set it to open with a particular document.
 
 ## Contributing
@@ -93,6 +94,12 @@ To see the text and layout warnings for a file:
 
 ```powershell
 .venv\Scripts\python -m server.extract private\my-cv.pdf
+```
+
+To check whether a file is recognised as a CV:
+
+```powershell
+.venv\Scripts\python -m server.detect private\my-cv.pdf
 ```
 
 To run the tests:

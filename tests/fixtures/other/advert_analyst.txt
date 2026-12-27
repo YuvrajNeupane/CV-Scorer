@@ -1,0 +1,15 @@
+Data Analyst
+Northwind Example Ltd, Exampleton
+£35,000 to £40,000 a year
+About the role
+We are looking for a data analyst to join our growing reporting team.
+Responsibilities
+• Build weekly reports for regional managers.
+• Work with the finance team to check monthly data.
+Requirements
+• At least two years of experience with SQL and Excel.
+• Strong communication skills.
+Benefits
+25 days of holiday and a pension.
+How to apply
+Send your CV to jobs@example.com by 31 October 2025.

@@ -1,0 +1,13 @@
+Olu Conjectural
+olu@example.com | github.com/oluconj
+Who I am
+Front-end developer who cares about accessibility.
+Where I have worked
+Front-end Developer, Example Studio, Apr 2020 – Present
+• Rebuilt the booking form.
+Web Assistant, Madeup Media, Jan 2018 – Mar 2020
+• Updated client websites.
+What I know
+HTML, CSS, JavaScript
+Education
+Self-taught

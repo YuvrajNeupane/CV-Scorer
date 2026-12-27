@@ -14,3 +14,11 @@ ALLOWED_ORIGINS: list[str] = []
 
 # The largest file that can be sent to /extract.
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+# The longest text that can be sent to /detect.
+MAX_TEXT_BYTES = 1024 * 1024
+
+# A document is a CV if it has at least this many points and standard headings.
+# At 6 points, some job adverts and company profiles were accepted too.
+CV_MIN_POINTS = 7
+CV_MIN_HEADINGS = 2

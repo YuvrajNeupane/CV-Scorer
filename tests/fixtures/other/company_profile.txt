@@ -1,0 +1,11 @@
+Example Consulting Ltd
+hello@example.com | 01632 960777
+About us
+We help small firms with technology.
+Projects
+Warehouse system for Fabrikam, 2021 – 2022
+Payroll move for Contoso, 2023 – 2024
+Certifications
+ISO 27001
+Our team
+Twelve consultants and two directors

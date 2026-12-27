@@ -1,0 +1,21 @@
+SAM PLACEHOLDER
+IT Support Technician
+Email: sam.placeholder@example.com
+Mobile: 07700 900456
+PROFESSIONAL PROFILE
+Friendly support technician who enjoys solving problems for people who dislike computers.
+KEY SKILLS
+• Windows 11 and Microsoft 365
+• Active Directory
+• Ticketing systems
+EMPLOYMENT HISTORY
+Service Desk Analyst
+Fabrikam Example Ltd
+03/2021 - Present
+• Resolve around 30 tickets a day by phone, email and in person.
+Field Technician
+Tailspin Example Services
+09/2018 - 02/2021
+• Replaced faulty laptops and printers at 14 school sites.
+QUALIFICATIONS
+CompTIA A+

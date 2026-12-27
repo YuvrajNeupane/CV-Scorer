@@ -1,0 +1,11 @@
+Morgan Example
+12 Invented Street, Exampleton
+07700 900123
+morgan@example.com
+14 October 2025
+Dear Hiring Manager,
+I am writing to apply for the Data Analyst role at Contoso Example plc. I have five years of experience in retail reporting and strong skills in SQL and Power BI.
+In my current role at Northwind Example Ltd, where I have worked since July 2019, I cut report preparation time by 40%.
+I would welcome the chance to discuss my experience with you.
+Yours faithfully,
+Morgan Example
