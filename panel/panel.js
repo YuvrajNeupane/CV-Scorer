@@ -3,6 +3,9 @@
 // The part that Chrome, Word and the web page share. Each of them gets the CV
 // in its own way, and then calls startPanel().
 
+// Inside the extension, the server needs its full address.
+const SERVER = location.protocol === "chrome-extension:" ? "http://127.0.0.1:8765" : "";
+
 const $ = (id) => document.getElementById(id);
 
 const PARTS = {
@@ -19,7 +22,7 @@ const STRONG = 9;
 async function send(path, body) {
   let response;
   try {
-    response = await fetch(path, { method: "POST", body });
+    response = await fetch(SERVER + path, { method: "POST", body });
   } catch {
     checkHealth();
     throw new Error("The local server is not running. Start it, then try again.");
@@ -52,7 +55,7 @@ async function checkHealth() {
   clearTimeout(healthTimer);
   let health;
   try {
-    health = await (await fetch("/health")).json();
+    health = await (await fetch(`${SERVER}/health`)).json();
   } catch {
     $("health").textContent = "The local server is not running. Start it to use this page.";
     healthTimer = setTimeout(checkHealth, 3000);
@@ -220,8 +223,22 @@ function onFile(picker, use) {
   });
 }
 
+/** Use the box for the CV, which is filled by pasting, by a file or by set(). */
+function useCvBox() {
+  let warnings = null;
+  const get = () => ({ text: $("cv").value, warnings });
+  const set = (cv) => {
+    $("cv").value = cv.text;
+    warnings = cv.warnings;
+  };
+  // The layout of a file says nothing about text that was typed or pasted.
+  $("cv").addEventListener("input", () => (warnings = null));
+  onFile($("cv-file"), set);
+  return { get, set };
+}
+
 /**
- * Make the panel work. getCv() returns the CV as { text, warnings }, where the
+ * Make the panel work, and return a function that scores the CV. getCv() returns the CV as { text, warnings }, where the
  * warnings are those of /extract, or null if the layout is unknown.
  */
 function startPanel(getCv) {
@@ -265,4 +282,5 @@ function startPanel(getCv) {
   $("profile").addEventListener("change", scoreCv);
   onFile($("job-file"), ({ text }) => ($("job").value = text));
   checkHealth();
+  return scoreCv;
 }

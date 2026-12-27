@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "CV Scorer",
+  "description": "Scores your CV and suggests better wording, entirely on your own computer.",
+  "version": "0.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuKgcIhewO+kiluZsZ6sTeRllpPpeZuUIjulXKCWnxDmY+h6XaOA3vEfvh0YPOKv0IJD4Dp9DJc04E7Eue5kqt1vA94ja57tgcr/1u5RiZJX/7wl7FvCAw59El84Di9RdYVhvLl/8r56qLbewSy3iCfbLHH3OXvh8mc7w37Op2wMB0nceamom2u6OEPywMZtQRUnEHDzr5l1/yP9YZ7logZw5bmk8jhaF5h3mvkju0NryxHTza2Ghtj+jgcZbRrolb5SzhM4tQQPDeHOt6qAL8sGVJdcXSH5zq196+53nApSpl8GmP8+iL3mv/Fkbs2keLBMsfSAiQHjvBAFJ+kJ94wIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*",
+    "file:///*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Score this CV"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}

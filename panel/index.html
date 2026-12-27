@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; form-action 'none'; base-uri 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' http://127.0.0.1:8765; img-src data:; form-action 'none'; base-uri 'none'"
     />
     <title>CV Scorer</title>
     <link rel="icon" href="data:," />
@@ -27,7 +27,7 @@
       <!-- Spell-check and autocomplete are off, because a browser may send the
            text to its spelling service or save it to disk. -->
       <form id="form">
-        <!-- Only the web page has this part. Chrome and Word find the CV themselves. -->
+        <!-- The web page and Chrome have this part. Word reads the open document. -->
         <div id="source">
           <label for="cv">Your CV</label>
           <textarea id="cv" rows="6" placeholder="Paste your CV here" required spellcheck="false" autocomplete="off"></textarea>

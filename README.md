@@ -2,7 +2,7 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: early development.** The local server can read, recognise and score a CV, using a simple web page. The Chrome extension and the Word add-in do not exist yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+> **Status: early development.** The local server, its web page and the Chrome extension can read, recognise and score a CV. The Word add-in does not exist yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
 
 ## What it will do
 
@@ -77,6 +77,7 @@ Windows will be supported first, then macOS.
 - **Skills:** the tool only knows the skills in its own lists. For a job outside its three fields, it may recognise too few to be reliable, and it will tell you so.
 - **Grammar:** unknown words that look like names or tools are not reported, so a misspelt name or tool will be missed. So will some wrong words that are real words, such as "there" for "their".
 - **Suggested rewrites:** a suggestion that adds a fact is refused, so some bullets get none. The check compares words, not meaning, so always read a suggestion before you use it.
+- **CVs on websites:** the extension only checks PDFs opened from your computer by itself. It reads a website, or a PDF on one, only when you click its icon.
 - **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself or set it to open with a particular document.
 
 ## Contributing
@@ -101,6 +102,21 @@ The fourth command downloads [LanguageTool](https://languagetool.org) and a copy
 The fifth command downloads [Ollama](https://ollama.com) and the [Qwen3 4B](https://ollama.com/library/qwen3) language model, about 4.2 GB in total, also into `tools/`. Without them, there are no suggested rewrites.
 
 Then open <http://127.0.0.1:8765> to use the panel. Paste your CV or choose a file, add a job description if you have one, and select **Score my CV**. Without a job description, you can choose which field to compare your CV with. Press Ctrl+C in PowerShell to stop the server.
+
+### Chrome extension
+
+The extension needs the local server to be running, and Chrome 116 or later.
+
+1. Go to `chrome://extensions` and turn on **Developer mode**. Leave it on, or Chrome turns the extension off.
+2. Select **Load unpacked** and choose the `chrome-extension` folder.
+3. Select **Details** under CV Scorer and turn on **Allow access to file URLs**, so that it can read PDFs opened from your computer.
+4. Select the puzzle icon in the toolbar and pin CV Scorer, so that you can see its badge.
+
+Open a CV saved as a PDF in Chrome. The icon shows a **CV** badge. Select it to open the panel and see the score. If you change the CV and save it again, reload the tab.
+
+The panel is shared with the web page. After changing a file in `panel/`, run `.venv\Scripts\python scripts\copy_panel.py`, then reload the extension.
+
+### Command line
 
 To see the text and layout warnings for a file:
 

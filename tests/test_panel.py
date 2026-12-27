@@ -47,7 +47,8 @@ def test_browser_neither_spell_checks_nor_saves_the_cv(client):
 
 def test_page_contacts_no_other_website():
     for path in config.PANEL_PATH.iterdir():
-        assert not re.search(r"https?://", path.read_text(encoding="utf-8")), path.name
+        text = path.read_text(encoding="utf-8").replace(f"http://127.0.0.1:{config.PORT}", "")
+        assert not re.search(r"https?://", text), path.name
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "localhost"])

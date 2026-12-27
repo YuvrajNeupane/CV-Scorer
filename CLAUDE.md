@@ -232,7 +232,7 @@ When something breaks:
 - [x] Phase 4: Grammar
 - [x] Phase 5: Rewrites
 - [x] Phase 6: Shared panel
-- [ ] Phase 7: Chrome extension
+- [x] Phase 7: Chrome extension
 - [ ] Phase 8: Word add-in
 - [ ] Phase 9: Easy installation
 - [ ] Phase 10: Publish on GitHub
