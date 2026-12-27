@@ -2,7 +2,7 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: planning stage.** There is nothing to install yet. This page describes how the tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+> **Status: early development.** The local server starts, but it cannot read or score a CV yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
 
 ## What it will do
 
@@ -64,7 +64,7 @@ Windows will be supported first, then macOS.
 |---|---|---|
 | Python | The local server | The tool will not run |
 | Chrome or Microsoft Word | Reading your CV and showing the panel | You need at least one |
-| Java | Grammar checks, using LanguageTool | Everything except grammar still works |
+| Java 17 or later | Grammar checks, using LanguageTool | Everything except grammar still works |
 | Ollama | Suggested rewrites | Everything except rewrites still works |
 | Node.js | The security certificate that Word requires | Chrome still works |
 
@@ -79,8 +79,24 @@ Windows will be supported first, then macOS.
 
 [CLAUDE.md](CLAUDE.md) holds the full plan, the scoring rules and the build phases. The project is built one phase at a time, with tests for each.
 
-**Never commit a real CV.** Test files must use invented people, employers and contact details.
+To run the server from source on Windows, you need Python 3.11 or later. In PowerShell, from the project folder:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m server.main
+```
+
+Then open <http://127.0.0.1:8765/health>. Press Ctrl+C in PowerShell to stop the server.
+
+To run the tests:
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+
+**Never commit a real CV.** Test files must use invented people, employers and contact details. Keep your own CV in a folder called `private/`, which Git ignores.
 
 ## Licence
 
-CV Scorer will be released under the MIT licence.
+CV Scorer is released under the [MIT licence](LICENSE).

@@ -225,7 +225,7 @@ When something breaks:
 
 ## Progress
 
-- [ ] Phase 0: Set up
+- [x] Phase 0: Set up
 - [ ] Phase 1: Read files
 - [ ] Phase 2: Detect CVs
 - [ ] Phase 3: Core scoring
@@ -236,3 +236,4 @@ When something breaks:
 - [ ] Phase 8: Word add-in
 - [ ] Phase 9: Easy installation
 - [ ] Phase 10: Publish on GitHub
+Git workflow: After each phase passes its test, commit with a clear message and push to GitHub. Never commit anything from the private folder. Ask me before any force push.
