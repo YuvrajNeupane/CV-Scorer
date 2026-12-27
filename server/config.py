@@ -6,6 +6,12 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 
+# Word only opens add-ins from a secure address, so it has a second one. The
+# certificate is made by scripts/setup_word.py. Without it, Word is left out.
+WORD_PORT = 8766
+CERTIFICATE_PATH = Path.home() / ".office-addin-dev-certs" / "localhost.crt"
+CERTIFICATE_KEY_PATH = CERTIFICATE_PATH.with_suffix(".key")
+
 # Host header values the server accepts. Anything else is refused, which stops
 # a website from reaching the server through a domain name it controls.
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
@@ -16,10 +22,12 @@ EXTENSION_ID = "mcdcchndohpjobcikhahidakgogdgogp"
 ALLOWED_ORIGINS = [
     *(f"http://{host}:{PORT}" for host in ALLOWED_HOSTS),
     f"chrome-extension://{EXTENSION_ID}",
+    f"https://localhost:{WORD_PORT}",
 ]
 
 # The web page where a CV can be uploaded and scored.
 PANEL_PATH = Path(__file__).resolve().parent.parent / "panel"
+WORD_PATH = PANEL_PATH.parent / "word-addin"
 
 # The largest file that can be sent to /extract.
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024

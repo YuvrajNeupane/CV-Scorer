@@ -1,0 +1,21 @@
+Robin Placeholder
+Java Full Stack Developer
+robin.placeholder@example.com | 07700 900789 | linkedin.com/in/robin-placeholder
+Professional Summary
+Java developer with six years of experience in building web applications for retail and travel companies.
+Technical Skills
+Java 17, Spring Boot, Spring MVC, Hibernate, REST APIs, Microservices
+React, TypeScript, JavaScript, HTML5, CSS3
+PostgreSQL, SQL, Docker, Kubernetes, AWS, Git, Jenkins, Maven, JUnit
+Work Experience
+Senior Java Developer, Tailspin Example Travel
+Mar 2022 – Present
+• Built a booking service with Java and Spring Boot that handles 40,000 requests a day.
+• Reduced page loading time by 35% by rewriting the search page in React.
+• Wrote JUnit tests that raised code coverage from 50% to 85%.
+Java Developer, Northwind Example Ltd
+Jun 2018 – Feb 2022
+• Developed 12 REST APIs for the stock system, used by 60 shops.
+• Moved five services to Docker and AWS, cutting release time from two days to one hour.
+Education
+BSc Computer Science, University of Exampleton 2015 – 2018

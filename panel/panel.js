@@ -15,6 +15,13 @@ const PARTS = {
   grammar: "Grammar",
 };
 
+// How each result of the full CV check looks, and what a screen reader says.
+const MARKS = {
+  good: ["✓", "Good", "green"],
+  improve: ["!", "Could improve", "amber"],
+  unknown: ["?", "Not checked", "quiet"],
+};
+
 // Bullets with at least this score, out of 10, are good enough already.
 const STRONG = 9;
 
@@ -81,47 +88,86 @@ function add(parent, tag, text = "", className = "") {
   return element;
 }
 
+// What the language model answered, by bullet and job description, so that
+// suggestions stay on the screen when the CV is scored again.
+let suggestions = new Map();
+let rewriting = false;
+let redraw = []; // one function for each bullet with a button
+
 /** Add a button under a weak bullet that asks for a better wording. */
-function addSuggestion(parent, bullet, job) {
+function addSuggestion(parent, bullet, job, replace) {
+  const key = JSON.stringify([bullet.text, job]);
   const button = add(parent, "button", "Suggest better wording", "small");
   button.type = "button";
   const box = add(parent, "div");
   box.setAttribute("role", "status");
-  button.addEventListener("click", async () => {
+
+  const draw = () => {
     // The language model needs most of the computer, so one at a time.
-    const buttons = document.querySelectorAll("#bullets button.small");
-    buttons.forEach((other) => (other.disabled = true));
+    button.disabled = rewriting;
+    const answer = suggestions.get(key);
+    if (box.answer === answer) return;
+    box.answer = answer;
     box.replaceChildren();
-    add(box, "p", "Thinking… This can take a minute or more.", "quiet");
+    box.className = answer?.new_text ? "suggestion" : "";
+    if (answer?.new_text) {
+      add(box, "strong", `${answer.new_score}/10`, colour(answer.new_score * 10));
+      add(box, "p", answer.new_text);
+      addCopy(box, answer.new_text);
+      if (replace) addReplace(box, bullet.text, answer.new_text, replace);
+    }
+    if (answer) add(box, "p", answer.message, answer.failed ? "error" : "quiet");
+  };
+
+  button.addEventListener("click", async () => {
+    // After a reset there is a new map, so a late answer does not come back.
+    const answers = suggestions;
+    rewriting = true;
+    answers.set(key, { message: "Thinking… This can take a minute or more." });
+    redraw.forEach((one) => one());
     try {
-      const result = await send(
-        "/rewrite",
-        JSON.stringify({ bullet: bullet.text, job_description: job }),
-      );
-      box.replaceChildren();
-      if (result.new_text) {
-        box.className = "suggestion";
-        add(box, "strong", `${result.new_score}/10`, colour(result.new_score * 10));
-        add(box, "p", result.new_text);
-        const copy = add(box, "button", "Copy");
-        copy.type = "button";
-        copy.addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(result.new_text);
-            copy.textContent = "Copied";
-          } catch {
-            copy.textContent = "Copying is blocked. Select the text instead.";
-          }
-        });
-      }
-      add(box, "p", result.message, "quiet");
+      const body = JSON.stringify({ bullet: bullet.text, job_description: job });
+      answers.set(key, await send("/rewrite", body));
     } catch (error) {
-      box.replaceChildren();
-      add(box, "p", error.message, "error");
+      answers.set(key, { message: error.message, failed: true });
     } finally {
-      buttons.forEach((other) => (other.disabled = false));
+      rewriting = false;
+      redraw.forEach((one) => one());
       // Disabling a button takes the keyboard focus away from it.
       if (document.activeElement === document.body) button.focus({ preventScroll: true });
+    }
+  });
+  redraw.push(draw);
+  draw();
+}
+
+function addCopy(box, text) {
+  const button = add(box, "button", "Copy");
+  button.type = "button";
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Copying is blocked. Select the text instead.";
+    }
+  });
+}
+
+/** Add a button that changes the line in the document. Only Word has it. */
+function addReplace(box, oldText, newText, replace) {
+  const button = add(box, "button", "Replace");
+  button.type = "button";
+  const note = add(box, "p");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      note.textContent = await replace(oldText, newText);
+      note.className = "quiet";
+    } catch (error) {
+      note.textContent = error.message;
+      note.className = "error";
+      button.disabled = false;
     }
   });
 }
@@ -130,7 +176,7 @@ function colour(score) {
   return score < 50 ? "red" : score < 75 ? "amber" : "green";
 }
 
-function show(result, layout, job) {
+function show(result, layout, job, replace) {
   $("label").textContent = result.label;
   $("total").textContent = result.total;
   $("circle").className = colour(result.total);
@@ -138,12 +184,12 @@ function show(result, layout, job) {
   $("field").hidden = !result.profile;
   if (result.profile) {
     const chosen = $("profile").value;
+    const automatic = chosen ? "Automatic" : `Automatic: ${result.profile.name}`;
     $("profile").replaceChildren();
-    for (const { id, name } of [{ id: "", name: "Closest to my CV" }, ...result.profiles]) {
+    for (const { id, name } of [{ id: "", name: automatic }, ...result.profiles]) {
       add($("profile"), "option", name).value = id;
     }
     $("profile").value = chosen;
-    $("closest").textContent = chosen ? "" : `Closest: ${result.profile.name}`;
   }
 
   $("parts").replaceChildren();
@@ -155,6 +201,18 @@ function show(result, layout, job) {
     else add(box, "dd", value, colour(value));
   }
 
+  $("checks").replaceChildren();
+  for (const check of result.checks) {
+    const [mark, label, className] = MARKS[check.status];
+    const row = add($("checks"), "li");
+    const icon = add(row, "strong", mark, className);
+    icon.setAttribute("role", "img");
+    icon.setAttribute("aria-label", label);
+    const words = add(row, "div");
+    add(words, "strong", check.name);
+    add(words, "p", check.message, "quiet");
+  }
+
   $("skills").replaceChildren();
   for (const skill of result.missing_skills) {
     add($("skills"), "li", `${skill.name} (${skill.required ? "required" : "preferred"})`);
@@ -163,6 +221,7 @@ function show(result, layout, job) {
 
   const canRewrite = !result.unavailable.some((note) => note.code === "rewrites");
   $("bullets").replaceChildren();
+  redraw = [];
   for (const bullet of result.bullets) {
     const row = add($("bullets"), "li");
     add(row, "strong", `${bullet.score}/10`, colour(bullet.score * 10));
@@ -171,7 +230,7 @@ function show(result, layout, job) {
     if (lost.length) {
       add(words, "p", `Could improve: ${lost.map((check) => check.name).join("; ")}`, "quiet");
     }
-    if (canRewrite && bullet.score < STRONG) addSuggestion(words, bullet, job);
+    if (canRewrite && bullet.score < STRONG) addSuggestion(words, bullet, job, replace);
   }
 
   $("issues").replaceChildren();
@@ -238,10 +297,14 @@ function useCvBox() {
 }
 
 /**
- * Make the panel work, and return a function that scores the CV. getCv() returns the CV as { text, warnings }, where the
- * warnings are those of /extract, or null if the layout is unknown.
+ * Make the panel work, and return a function that scores the CV.
+ *
+ * getCv() returns the CV as { text, warnings }, where the warnings are those of
+ * /extract, or null if the layout is unknown. replace(oldText, newText), if
+ * given, changes a line of the document and returns a message. onReset() runs
+ * after the Reset button has emptied the panel. It never changes the document.
  */
-function startPanel(getCv) {
+function startPanel(getCv, { replace, onReset }) {
   let latest = 0;
 
   async function scoreCv() {
@@ -261,7 +324,7 @@ function startPanel(getCv) {
         }),
       );
       if (turn !== latest) return false;
-      show(result, cv.warnings, job);
+      show(result, cv.warnings, job, replace);
       say("");
       return true;
     } catch (error) {
@@ -278,6 +341,18 @@ function startPanel(getCv) {
     event.preventDefault();
     clear();
     if (await scoreCv()) $("score").focus();
+  });
+  $("reset").addEventListener("click", () => {
+    latest++; // ignore a score that is still on its way
+    suggestions = new Map();
+    $("form").reset();
+    $("profile").replaceChildren();
+    $("submit").disabled = false;
+    clear();
+    say("");
+    checkHealth();
+    window.scrollTo(0, 0);
+    onReset();
   });
   $("profile").addEventListener("change", scoreCv);
   onFile($("job-file"), ({ text }) => ($("job").value = text));

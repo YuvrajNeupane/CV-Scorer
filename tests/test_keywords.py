@@ -86,7 +86,7 @@ def test_required_skills_count_double():
 
 
 def test_there_are_three_profiles():
-    assert set(profiles()) == {"data_analyst", "it_support", "hotel_management"}
+    assert set(profiles()) == {"data_analyst", "it_support", "hotel_management", "java_full_stack"}
 
 
 def test_new_field_needs_only_a_new_file(tmp_path, monkeypatch):

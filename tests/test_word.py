@@ -1,0 +1,133 @@
+import base64
+import re
+import xml.etree.ElementTree as ElementTree
+import zipfile
+from io import BytesIO
+from pathlib import Path
+
+import docx
+import pytest
+from fastapi.testclient import TestClient
+
+from make_files import add_content_control, add_text_box, save_docx, simple_docx
+from scripts.copy_panel import OFFICE_JS
+from server import config
+from server.extract import ExtractError, extract
+from server.main import app
+
+ADDIN = Path(__file__).parent.parent / "word-addin"
+WORD_URL = f"https://localhost:{config.WORD_PORT}"
+PACKAGE = "http://schemas.microsoft.com/office/2006/xmlPackage"
+
+
+def as_open_document(docx_file):
+    """Turn a .docx into the XML that Word gives an add-in for an open document."""
+    parts = []
+    with zipfile.ZipFile(BytesIO(docx_file)) as package:
+        types = ElementTree.fromstring(package.read("[Content_Types].xml"))
+        by_name = {item.get("PartName"): item.get("ContentType") for item in types}
+        by_ending = {item.get("Extension"): item.get("ContentType") for item in types}
+        for name in package.namelist():
+            if name == "[Content_Types].xml":
+                continue
+            kind = by_name.get(f"/{name}") or by_ending[name.rsplit(".", 1)[-1]]
+            data = package.read(name)
+            if name.endswith((".xml", ".rels")):
+                text = re.sub(r"^<\?xml.*?\?>", "", data.decode("utf-8-sig"), flags=re.S)
+                content = f"<pkg:xmlData>{text}</pkg:xmlData>"
+            else:
+                content = f"<pkg:binaryData>{base64.b64encode(data).decode()}</pkg:binaryData>"
+            parts.append(f'<pkg:part pkg:name="/{name}" pkg:contentType="{kind}">{content}</pkg:part>')
+    head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<?mso-application progid="Word.Document"?>'
+    return f'{head}<pkg:package xmlns:pkg="{PACKAGE}">{"".join(parts)}</pkg:package>'.encode()
+
+
+def docx_with_everything():
+    document = docx.Document(BytesIO(simple_docx()))
+    document.sections[0].header.paragraphs[0].text = "Morgan Example, page 1"
+    document.add_paragraph("A numbered line", style="List Number")
+    table = document.add_table(1, 2)
+    table.cell(0, 0).text, table.cell(0, 1).text = "Excel", "Advanced"
+    add_text_box(document.add_paragraph(), "In a text box")
+    add_content_control(document, "In a form field")
+    return save_docx(document)
+
+
+@pytest.fixture
+def client():
+    return TestClient(app, base_url=WORD_URL)
+
+
+@pytest.mark.parametrize("make", [simple_docx, docx_with_everything])
+def test_open_document_reads_the_same_as_the_saved_file(make):
+    file = make()
+
+    assert extract(as_open_document(file)) == extract(file)
+
+
+def test_damaged_document_gives_a_clear_message():
+    with pytest.raises(ExtractError, match="could not be read"):
+        extract(as_open_document(simple_docx())[:-500])
+
+
+def test_document_cannot_pull_in_other_files():
+    secret = Path(__file__).as_uri()
+    document = as_open_document(simple_docx()).decode()
+    attack = f'<!DOCTYPE x [<!ENTITY steal SYSTEM "{secret}">]><pkg:package'
+    document = document.replace("<pkg:package", attack, 1).replace("Morgan", "&steal;", 1)
+
+    try:
+        text = extract(document.encode()).text
+    except ExtractError:
+        return
+    assert "cannot_pull_in" not in text
+
+
+def test_word_may_use_the_server(client):
+    file = as_open_document(simple_docx())
+
+    response = client.post("/extract", content=file, headers={"Origin": WORD_URL})
+
+    assert response.status_code == 200
+
+
+def test_page_is_served_with_everything_it_needs(client):
+    page = client.get("/word/index.html").text
+    files = re.findall(r'(?:src|href)="([^"]+)"', page)
+
+    assert OFFICE_JS in files and "page.js" in files
+    for file in files:
+        if file not in ("data:,", OFFICE_JS):
+            assert client.get(f"/word/{file}").status_code == 200, file
+
+
+def test_page_can_only_send_data_to_this_server(client):
+    page = client.get("/word/index.html").text
+    policy = re.search(r'content="(default-src[^"]+)"', page)[1]
+
+    assert "default-src 'none'" in policy and "connect-src 'self';" in policy
+    assert "form-action 'none'" in policy
+    others = set(re.findall(r"https?://[^\s\";]+", page + (ADDIN / "page.js").read_text("utf-8")))
+    assert others == {OFFICE_JS, OFFICE_JS.removesuffix("office.js")}
+
+
+def test_page_has_no_box_for_the_cv(client):
+    page = client.get("/word/index.html").text
+
+    assert 'id="cv"' not in page and 'id="job"' in page
+
+
+def test_manifest_points_to_this_server():
+    manifest = ElementTree.parse(ADDIN / "manifest.xml").getroot()
+    urls = [
+        item.get("DefaultValue")
+        for item in manifest.iter()
+        if (item.get("DefaultValue") or "").startswith("http")
+    ]
+
+    assert urls
+    for url in urls:
+        if url.startswith(f"{WORD_URL}/word/"):
+            assert (ADDIN / url.removeprefix(f"{WORD_URL}/word/")).is_file(), url
+        else:
+            assert url == "https://github.com/YuvrajNeupane/CV-Scorer"

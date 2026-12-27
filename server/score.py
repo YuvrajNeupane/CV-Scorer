@@ -14,6 +14,7 @@ from pathlib import Path
 from server import config, grammar, meaning, rewrite
 from server.bullets import MAX_SCORE, Bullet, find_bullets, score_bullet
 from server.detect import headings
+from server.checks import Check, check_cv
 from server.extract import (
     COLUMNS,
     NO_TEXT,
@@ -60,6 +61,7 @@ class Score:
     missing_skills: list[Skill]
     bullets: list[Bullet]
     grammar_issues: list[grammar.Issue]
+    checks: list[Check]  # advice about each part of the CV, not part of the score
     warnings: list[dict[str, str]] = field(default_factory=list)
     unavailable: list[dict[str, str]] = field(default_factory=list)
 
@@ -181,6 +183,7 @@ def score(
         missing_skills=[skill for skill in ordered if skill.name not in found],
         bullets=bullets,
         grammar_issues=issues or [],
+        checks=check_cv(cv_text, found, bullets, layout_warnings),
         warnings=warnings,
         unavailable=unavailable,
     )
@@ -262,6 +265,10 @@ def _main() -> int:
             print(f"\n{title} skills: {', '.join(names)}")
     if result.missing_skills:
         print("Only add a skill if you really have it.")
+    print("\nFull CV check:")
+    for check in result.checks:
+        mark = {"good": "OK", "improve": "!!"}.get(check.status, "??")
+        print(f"  {mark} {check.name}: {check.message}")
     print("\nBullet points:")
     for bullet in result.bullets:
         print(f"  {bullet.score:2}/10  {bullet.text}")

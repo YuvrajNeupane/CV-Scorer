@@ -133,12 +133,20 @@ def test_missing_model_is_reported(monkeypatch):
     assert "meaning" in codes(score(cv(), ANALYST_JOB).unavailable)
 
 
-@pytest.mark.parametrize("name", ["data_analyst", "it_support", "hotel_management"])
-def test_closest_profile_is_picked(model, name):
+@pytest.mark.parametrize(
+    "name, profile",
+    [
+        ("data_analyst", "data_analyst"),
+        ("it_support", "it_support"),
+        ("hotel_management", "hotel_management"),
+        ("java_developer", "java_full_stack"),
+    ],
+)
+def test_closest_profile_is_picked(model, name, profile):
     result = score(cv(name))
 
     assert result.label == "General score"
-    assert result.profile["id"] == name
+    assert result.profile["id"] == profile
     assert "general_score" in codes(result.warnings)
 
 

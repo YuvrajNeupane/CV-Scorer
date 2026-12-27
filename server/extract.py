@@ -15,11 +15,13 @@ from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
 from statistics import median
+from xml.sax.saxutils import quoteattr
 
 import docx
 import pdfplumber
 from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml.ns import qn
+from lxml import etree
 from pdfminer.pdfdocument import PDFEncryptionError
 from pdfplumber.utils.exceptions import PdfminerException
 
@@ -68,6 +70,8 @@ def extract(data: bytes) -> Extraction:
         reader = _read_pdf
     elif data.startswith(b"PK\x03\x04"):
         reader = _read_docx
+    elif data.startswith(b"<?xml") and _FLAT_WORD in data[:1000]:
+        reader = _read_open_document
     elif data.startswith(b"\xd0\xcf\x11\xe0"):
         # Old Word files and password-protected new ones share this format.
         if "EncryptedPackage".encode("utf-16-le") in data:
@@ -388,6 +392,31 @@ _PARAGRAPH = qn("w:p")
 _TABLE = qn("w:tbl")
 _BOX = qn("w:txbxContent")
 _VAL = qn("w:val")
+
+
+_FLAT_WORD = b"http://schemas.microsoft.com/office/2006/xmlPackage"
+
+
+def _read_open_document(data: bytes) -> Extraction:
+    """Read a document that is open in Word.
+
+    Word gives its add-ins a single XML text with all the parts of a .docx file.
+    Putting them in a .docx in memory means that both are read the same way.
+    """
+    parser = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False)
+    types = ['<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">']
+    package = BytesIO()
+    with zipfile.ZipFile(package, "w") as docx_file:
+        for part in etree.fromstring(data, parser):
+            name = part.get(f"{{{_FLAT_WORD.decode()}}}name")
+            kind = part.get(f"{{{_FLAT_WORD.decode()}}}contentType")
+            types.append(f"<Override PartName={quoteattr(name)} ContentType={quoteattr(kind)}/>")
+            content = part[0]
+            # Pictures have no text, so their data is left out.
+            is_xml = etree.QName(content).localname == "xmlData"
+            docx_file.writestr(name.lstrip("/"), etree.tostring(content[0]) if is_xml else b"")
+        docx_file.writestr("[Content_Types].xml", "".join([*types, "</Types>"]))
+    return _read_docx(package.getvalue())
 
 
 def _read_docx(data: bytes) -> Extraction:

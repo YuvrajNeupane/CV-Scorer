@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' https://officeapis.public.onecdn.static.microsoft/1/; style-src 'self'; connect-src 'self'; img-src data:; form-action 'none'; base-uri 'none'"
+    />
+    <title>CV Scorer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../panel/panel.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>CV Scorer</h1>
+        <button type="button" id="reset" class="small">Reset</button>
+      </header>
+      <p class="quiet">Your files stay on this computer. They are not saved or uploaded to the internet.</p>
+
+      <p id="health" class="quiet" role="status"></p>
+
+      <section id="score" tabindex="-1" aria-labelledby="label">
+        <div id="circle"><span id="total">–</span></div>
+        <h2 id="label">No score yet</h2>
+        <p class="quiet">This is our own estimate, not any employer's real ATS score.</p>
+      </section>
+
+      <!-- Spell-check and autocomplete are off, because a browser may send the
+           text to its spelling service or save it to disk. -->
+      <form id="form">
+        <label for="job">Job description <span class="quiet">(optional)</span></label>
+        <textarea id="job" rows="6" placeholder="Paste the job description here" spellcheck="false" autocomplete="off"></textarea>
+        <label for="job-file" class="quiet">Or choose a file to fill the box</label>
+        <input type="file" id="job-file" accept=".pdf,.docx,.txt" />
+
+        <button type="submit" id="submit">Score my CV</button>
+      </form>
+
+      <p id="status" role="status"></p>
+
+      <section id="result" hidden>
+        <div id="field">
+          <label for="profile">Compared with this field</label>
+          <select id="profile"></select>
+        </div>
+
+        <dl id="parts"></dl>
+
+        <h2>Full CV check</h2>
+        <p class="quiet">This is advice. It does not change the score.</p>
+        <ul id="checks"></ul>
+
+        <div id="missing">
+          <h2>Missing skills</h2>
+          <p class="quiet">Only add a skill if you really have it.</p>
+          <ul id="skills"></ul>
+        </div>
+
+        <h2>Suggestions</h2>
+        <ul id="bullets"></ul>
+
+        <div id="grammar">
+          <h2>Spelling and grammar</h2>
+          <ul id="issues"></ul>
+        </div>
+
+        <h2>Notes</h2>
+        <ul id="notes"></ul>
+      </section>
+    </main>
+    <script src="https://officeapis.public.onecdn.static.microsoft/1/office.js"></script>
+    <script src="../panel/panel.js"></script>
+    <script src="page.js"></script>
+  </body>
+</html>

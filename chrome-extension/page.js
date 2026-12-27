@@ -4,7 +4,7 @@
 
 const tabId = Number(new URLSearchParams(location.search).get("tab"));
 const box = useCvBox();
-const scoreCv = startPanel(box.get);
+const scoreCv = startPanel(box.get, { onReset: () => readTab(true) });
 
 let lastRead = "";
 let turn = 0;

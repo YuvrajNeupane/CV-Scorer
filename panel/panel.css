@@ -28,6 +28,21 @@ main {
   padding: 1.25rem 1rem 3rem;
 }
 
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  background: var(--page);
+}
+
+header button.small {
+  margin: 0;
+}
+
 h1 {
   margin: 0;
   font-size: 1.5rem;
@@ -130,7 +145,22 @@ button:disabled {
 }
 
 #field {
+  display: grid;
+  gap: 0.4rem;
   margin-top: 1rem;
+}
+
+#checks {
+  padding: 0;
+  list-style: none;
+}
+
+#checks li {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }
 
 #circle {

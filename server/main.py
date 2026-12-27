@@ -62,6 +62,7 @@ class PanelFiles(StaticFiles):
 
 
 app.mount("/panel", PanelFiles(directory=config.PANEL_PATH, html=True))
+app.mount("/word", PanelFiles(directory=config.WORD_PATH, html=True))
 
 
 @app.get("/")
@@ -166,8 +167,21 @@ async def _read_body(request: Request, limit: int) -> bytes:
     return bytes(body)
 
 
+def serve_word() -> None:
+    """Run the same server on the secure address that Word needs."""
+    uvicorn.run(
+        app,
+        host=config.HOST,
+        port=config.WORD_PORT,
+        ssl_certfile=config.CERTIFICATE_PATH,
+        ssl_keyfile=config.CERTIFICATE_KEY_PATH,
+    )
+
+
 if __name__ == "__main__":
     # These take several seconds to load, so start before they are needed.
     for load in (meaning.is_available, grammar.languagetool.start, rewrite.ollama.start):
         Thread(target=load, daemon=True).start()
+    if config.CERTIFICATE_PATH.exists():
+        Thread(target=serve_word, daemon=True).start()
     uvicorn.run(app, host=config.HOST, port=config.PORT)

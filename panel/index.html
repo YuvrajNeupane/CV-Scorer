@@ -13,7 +13,10 @@
   </head>
   <body>
     <main>
-      <h1>CV Scorer</h1>
+      <header>
+        <h1>CV Scorer</h1>
+        <button type="button" id="reset" class="small">Reset</button>
+      </header>
       <p class="quiet">Your files stay on this computer. They are not saved or uploaded to the internet.</p>
 
       <p id="health" class="quiet" role="status"></p>
@@ -49,10 +52,13 @@
         <div id="field">
           <label for="profile">Compared with this field</label>
           <select id="profile"></select>
-          <p id="closest" class="quiet"></p>
         </div>
 
         <dl id="parts"></dl>
+
+        <h2>Full CV check</h2>
+        <p class="quiet">This is advice. It does not change the score.</p>
+        <ul id="checks"></ul>
 
         <div id="missing">
           <h2>Missing skills</h2>

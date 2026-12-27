@@ -2,7 +2,7 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: early development.** The local server, its web page and the Chrome extension can read, recognise and score a CV. The Word add-in does not exist yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+> **Status: early development.** The local server, its web page, the Chrome extension and the Word add-in can read and score a CV. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
 
 ## What it will do
 
@@ -10,6 +10,7 @@ CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft 
 - **Show missing skills** that the job asks for and your CV does not mention. Only add a skill if you really have it.
 - **Suggest stronger bullet points**, showing the old and new versions with a score for each.
 - **Check grammar** in British English.
+- **Check each part of your CV**: name, contact details, sections, job dates, skills and tools, UK conventions, and stock phrases that sound AI-written. This is advice and does not change the score.
 - **Warn about layout problems**, such as columns, tables or scanned pages, that can stop software reading your CV properly.
 
 You will see the same panel, and the same score for the same text, in Chrome and in Word. In Word you can replace a line with one click. In Chrome you can copy the suggestion.
@@ -27,7 +28,7 @@ You will see the same panel, and the same score for the same text, in Chrome and
 
 - The same CV and job description always give the same score. A language model never chooses the number.
 - Repeating a keyword earns nothing extra.
-- Without a job description, the result is labelled "General score" and is less reliable. The first profiles will be data analyst, IT support and hotel management.
+- Without a job description, the result is labelled "General score" and is less reliable. The profiles are data analyst, hotel management, IT support and Java full-stack developer.
 
 ## About the suggestions
 
@@ -74,9 +75,11 @@ Windows will be supported first, then macOS.
 - **PDFs cannot be edited:** suggestions for a PDF can only be copied.
 - **Scanned PDFs:** a scan with no readable text cannot be scored. You will see a warning instead.
 - **Recognising a CV:** detection works for CVs in English that use common headings, such as Experience and Education. It can miss a CV with unusual headings or no contact details.
-- **Skills:** the tool only knows the skills in its own lists. For a job outside its three fields, it may recognise too few to be reliable, and it will tell you so.
+- **Skills:** the tool only knows the skills in its own lists. For a job outside its four fields, it may recognise too few to be reliable, and it will tell you so.
 - **Grammar:** unknown words that look like names or tools are not reported, so a misspelt name or tool will be missed. So will some wrong words that are real words, such as "there" for "their".
 - **Suggested rewrites:** a suggestion that adds a fact is refused, so some bullets get none. The check compares words, not meaning, so always read a suggestion before you use it.
+- **AI-written text:** no tool can prove who wrote a CV. This one only lists stock phrases that are common in AI-written text, and people use them too.
+- **UK format:** there is no official UK standard for CVs or for ATS software. The checks follow common UK advice, such as two pages at most and no date of birth. Photos are not checked.
 - **CVs on websites:** the extension only checks PDFs opened from your computer by itself. It reads a website, or a PDF on one, only when you click its icon.
 - **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself or set it to open with a particular document.
 
@@ -115,6 +118,28 @@ The extension needs the local server to be running, and Chrome 116 or later.
 Open a CV saved as a PDF in Chrome. The icon shows a **CV** badge. Select it to open the panel and see the score. If you change the CV and save it again, reload the tab.
 
 The panel is shared with the web page. After changing a file in `panel/`, run `.venv\Scripts\python scripts\copy_panel.py`, then reload the extension.
+
+### Word add-in
+
+The add-in needs the local server to be running, Word for Microsoft 365 on Windows, and [Node.js](https://nodejs.org). Set it up once, from the project folder:
+
+```powershell
+.venv\Scripts\python scripts\setup_word.py
+```
+
+Word only opens add-ins from a secure address, so this script uses Microsoft's own tool to make a security certificate for your computer. Select **Yes** if Windows asks whether to trust it. The script also tells Word where to find the add-in.
+
+1. Restart the server, then close and reopen Word.
+2. Open your CV and select **CV Scorer** on the **Home** tab.
+3. The panel reads and scores the document. It does so again about two seconds after you stop typing.
+4. Under a bullet, select **Suggest better wording**, then **Copy** or **Replace**. To undo a replacement, click in the document and press Ctrl+Z.
+
+**Reset** clears the job description, the chosen field and the suggestions, then scores the document again. It never changes your document.
+
+- **Renewing the certificate:** it lasts one year. When it expires, the panel stops opening. Run the same command again, then restart the server and Word.
+- **Removing the add-in:** run `.venv\Scripts\python scripts\setup_word.py --remove`.
+- **Internet connection:** Word add-ins must load a file called `office.js` from Microsoft, so the panel needs a connection to open. Your CV is not sent to Microsoft by this tool.
+- **Repeated lines:** if the same line appears twice, Replace does nothing, because it cannot tell which one you mean.
 
 ### Command line
 
