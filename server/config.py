@@ -44,3 +44,9 @@ WEIGHTS = {"job_match": 50, "writing": 25, "ats_format": 15, "grammar": 10}
 # Within the job match: skills found, and similarity of meaning.
 SKILLS_SHARE = 35
 MEANING_SHARE = 15
+
+# The grammar checker and its own copy of Java, saved in the tools folder by
+# scripts/download_languagetool.py.
+TOOLS_PATH = Path(__file__).resolve().parent.parent / "tools"
+LANGUAGETOOL_PATH = TOOLS_PATH / "LanguageTool-6.6"
+JAVA_PATH = TOOLS_PATH / "java" / "bin" / "java.exe"

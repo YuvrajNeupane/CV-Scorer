@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import RedirectResponse
 from starlette.staticfiles import StaticFiles
 
-from server import config, meaning
+from server import config, grammar, meaning
 from server.detect import Detection, detect
 from server.extract import Extraction, ExtractError, extract
 from server.score import Score, ScoreError, score
@@ -65,7 +65,7 @@ def health() -> dict[str, str]:
     """Report which parts of the tool are available."""
     return {
         "server": "running",
-        "grammar": "not set up",
+        "grammar": grammar.status(),
         "ollama": "not set up",
     }
 
@@ -143,6 +143,7 @@ async def _read_body(request: Request, limit: int) -> bytes:
 
 
 if __name__ == "__main__":
-    # Loading the model takes several seconds, so start before it is needed.
-    Thread(target=meaning.is_available, daemon=True).start()
+    # These take several seconds to load, so start before they are needed.
+    for load in (meaning.is_available, grammar.start):
+        Thread(target=load, daemon=True).start()
     uvicorn.run(app, host=config.HOST, port=config.PORT)

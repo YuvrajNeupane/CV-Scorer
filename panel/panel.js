@@ -78,6 +78,16 @@ function show(result, layout) {
     }
   }
 
+  $("issues").replaceChildren();
+  for (const issue of result.grammar_issues) {
+    const row = add($("issues"), "li");
+    add(row, "strong", issue.text);
+    if (issue.suggestions.length) add(row, "span", ` → ${issue.suggestions.join(" or ")}`);
+    add(row, "p", issue.message);
+    add(row, "p", issue.line, "quiet");
+  }
+  $("grammar").hidden = result.grammar_issues.length === 0;
+
   $("notes").replaceChildren();
   for (const note of [...(layout || []), ...result.warnings, ...result.unavailable]) {
     add($("notes"), "li", note.message);
@@ -105,7 +115,7 @@ $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   $("submit").disabled = true;
   $("result").hidden = true;
-  say("Scoring… The first score after starting the server can take about 20 seconds.");
+  say("Scoring… The first score after starting the server can take about 30 seconds.");
   try {
     const cv = await read($("cv").files[0]);
     const result = await send(

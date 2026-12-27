@@ -179,6 +179,11 @@ ul {
   overflow-wrap: anywhere;
 }
 
+#issues li {
+  margin-bottom: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
 #bullets strong {
   font-variant-numeric: tabular-nums;
 }

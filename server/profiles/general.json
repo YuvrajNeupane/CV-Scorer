@@ -52,6 +52,7 @@
     {"name": "AutoCAD"},
     {"name": "Adobe Photoshop", "also": ["Photoshop", "Adobe Creative Suite", "Adobe Creative Cloud"]},
     {"name": "Figma"},
+    {"name": "Software testing", "also": ["unit testing", "test automation", "automated testing", "Selenium", "pytest"]},
     {"name": "Procurement", "also": ["purchasing"]},
     {"name": "Quality assurance", "also": ["quality control"]},
     {"name": "Risk management", "also": ["risk assessment", "risk assessments"]}

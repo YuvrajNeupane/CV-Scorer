@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from server import config, meaning
+from server import config, grammar, meaning
 from server.bullets import MAX_SCORE, Bullet, find_bullets, score_bullet
 from server.detect import headings
 from server.extract import (
@@ -58,6 +58,7 @@ class Score:
     found_skills: list[Skill]
     missing_skills: list[Skill]
     bullets: list[Bullet]
+    grammar_issues: list[grammar.Issue]
     warnings: list[dict[str, str]] = field(default_factory=list)
     unavailable: list[dict[str, str]] = field(default_factory=list)
 
@@ -80,7 +81,7 @@ def score(
 
     found = find_skills(cv_text)
     warnings: list[dict[str, str]] = []
-    unavailable = [_note("grammar", "Grammar checks are not available yet.")]
+    unavailable: list[dict[str, str]] = []
 
     profile = None
     if job_description.strip():
@@ -132,6 +133,18 @@ def score(
             )
         )
 
+    issues = grammar.check(cv_text)
+    if issues is None:
+        unavailable.append(
+            _note(
+                "grammar",
+                "The grammar checker is not running, so grammar is not part of the score."
+                if grammar.is_installed()
+                else "The grammar checker is not installed, so grammar is not part of the score. "
+                "Run: python scripts/download_languagetool.py",
+            )
+        )
+
     bullets = [score_bullet(text) for text in find_bullets(cv_text)]
     if not bullets:
         warnings.append(_note("no_bullets", "No bullet points about your work were found."))
@@ -144,7 +157,7 @@ def score(
         "job_match": _job_match(skills if wanted else None, similar),
         "writing": 100 * sum(b.score for b in bullets) / (MAX_SCORE * len(bullets)) if bullets else 0,
         "ats_format": _ats_format(cv_text, layout_warnings),
-        "grammar": None,
+        "grammar": None if issues is None else grammar.score(cv_text, issues),
     }
     ordered = [
         Skill(name, required) for name, required in sorted(wanted.items(), key=lambda s: (not s[1], s[0]))
@@ -157,6 +170,7 @@ def score(
         found_skills=[skill for skill in ordered if skill.name in found],
         missing_skills=[skill for skill in ordered if skill.name not in found],
         bullets=bullets,
+        grammar_issues=issues or [],
         warnings=warnings,
         unavailable=unavailable,
     )
@@ -244,6 +258,12 @@ def _main() -> int:
         lost = [check.name for check in bullet.checks if check.points < check.out_of]
         if lost:
             print(f"         Could improve: {'; '.join(lost)}")
+    if result.grammar_issues:
+        print("\nSpelling and grammar:")
+    for issue in result.grammar_issues:
+        better = f" Try: {', '.join(issue.suggestions)}." if issue.suggestions else ""
+        print(f'  "{issue.text}" in: {issue.line}')
+        print(f"         {issue.message}{better}")
     print("\nNotes:")
     for note in result.warnings + result.unavailable:
         print(f"  - {note['message']}")

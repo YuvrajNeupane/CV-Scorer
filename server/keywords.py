@@ -120,6 +120,19 @@ def find_skills(text: str) -> set[str]:
     return found | {name for name, pattern in exact.items() if pattern.search(text)}
 
 
+@lru_cache
+def skill_words() -> frozenset[str]:
+    """Return every word used in a skill, which a spelling check should accept."""
+    words = set()
+    for path in PROFILE_FOLDER.glob("*.json"):
+        for skill in json.loads(path.read_text(encoding="utf-8"))["skills"]:
+            for name in [skill["name"], *skill.get("also", [])]:
+                if name.islower() and " " in name:
+                    continue  # ordinary words, such as "analyzing data"
+                words.update(re.findall(r"[^\W_]+", name.lower()))
+    return frozenset(words)
+
+
 # --- Job descriptions ------------------------------------------------------
 
 _PREFERRED = re.compile(

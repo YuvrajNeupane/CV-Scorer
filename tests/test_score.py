@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from server import config, meaning
+from server import config, grammar, meaning
 from server.main import app
 from server.score import ScoreError, score
 
@@ -107,9 +107,23 @@ def test_grammar_is_left_out_and_the_rest_scaled_up(monkeypatch):
     parts = result.sub_scores
 
     assert parts["grammar"] is None
+    assert result.grammar_issues == []
     assert "grammar" in codes(result.unavailable)
     assert (parts["job_match"], parts["ats_format"]) == (100, 100)
     assert result.total == pytest.approx((50 * 100 + 25 * parts["writing"] + 15 * 100) / 90, abs=1)
+
+
+def test_grammar_mistakes_lower_the_total(monkeypatch):
+    monkeypatch.setattr(grammar, "check", lambda text: [])
+    clean = score(cv(), ANALYST_JOB)
+    issue = grammar.Issue("teh", "Possible spelling mistake", ["the"], "teh report")
+    monkeypatch.setattr(grammar, "check", lambda text: [issue] * 3)
+    poor = score(cv(), ANALYST_JOB)
+
+    assert (clean.sub_scores["grammar"], poor.sub_scores["grammar"]) == (100, 70)
+    assert poor.total == clean.total - 3
+    assert poor.grammar_issues == [issue] * 3
+    assert "grammar" not in codes(poor.unavailable)
 
 
 def test_missing_model_is_reported(monkeypatch):

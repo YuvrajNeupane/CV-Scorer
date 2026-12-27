@@ -70,6 +70,22 @@ def find_bullets(cv_text: str) -> list[str]:
     return [bullet for bullet in (bullets or unmarked) if bullet.strip()]
 
 
+def join_lines(cv_text: str) -> list[str]:
+    """Return the lines of a CV, joining sentences that a PDF split up."""
+    lines = [line.strip() for line in cv_text.splitlines() if line.strip()]
+    width = max(map(len, lines), default=0)
+    joined: list[str] = []
+    previous = None  # the last line, if it could carry on
+    for line in lines:
+        if previous and not _BULLET.match(line) and not _section(line) and _continues(previous, line, width):
+            joined[-1] += f" {line}"
+        else:
+            joined.append(line)
+        # A short line, such as a skill or a job title, is complete.
+        previous = line if len(line) >= 0.6 * width and not _section(line) else None
+    return joined
+
+
 def _section(line: str) -> str | None:
     if _BULLET.match(line):
         return None
