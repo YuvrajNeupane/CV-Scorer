@@ -226,7 +226,7 @@ When something breaks:
 ## Progress
 
 - [x] Phase 0: Set up
-- [ ] Phase 1: Read files
+- [x] Phase 1: Read files
 - [ ] Phase 2: Detect CVs
 - [ ] Phase 3: Core scoring
 - [ ] Phase 4: Grammar

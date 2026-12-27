@@ -44,6 +44,7 @@ def test_other_host_headers_are_refused(client, host):
 def test_other_websites_are_not_given_access(client):
     response = client.get("/health", headers={"Origin": "https://example.com"})
 
+    assert response.status_code == 403
     assert "access-control-allow-origin" not in response.headers
 
 

@@ -2,7 +2,7 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: early development.** The local server starts, but it cannot read or score a CV yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
+> **Status: early development.** The local server can read the text of a PDF or Word file, but it cannot score a CV yet. This page describes how the finished tool is designed to work. Progress is tracked in the [checklist](CLAUDE.md#progress).
 
 ## What it will do
 
@@ -88,6 +88,12 @@ python -m venv .venv
 ```
 
 Then open <http://127.0.0.1:8765/health>. Press Ctrl+C in PowerShell to stop the server.
+
+To see the text and layout warnings for a file:
+
+```powershell
+.venv\Scripts\python -m server.extract private\my-cv.pdf
+```
 
 To run the tests:
 
