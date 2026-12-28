@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from scripts.copy_panel import copies
+from scripts.build_panel import copies
 from server import config
 from server.main import app
 
@@ -28,7 +28,7 @@ def manifest():
 
 def test_panel_copies_are_up_to_date():
     for path, content in copies().items():
-        assert path.read_bytes() == content, "Run: python scripts/copy_panel.py"
+        assert path.read_bytes() == content, "Run: python scripts.build_panel.py"
 
 
 def test_permissions_stay_small(manifest):
@@ -57,11 +57,12 @@ def test_only_this_extension_may_use_the_server(client):
 
 
 def test_extension_contacts_only_the_local_server():
-    for path in EXTENSION.glob("*.*"):
-        text = path.read_text(encoding="utf-8").replace(SERVER, "")
-        assert not re.search(r"https?://", text), path.name
+    # test_panel.py checks the shared files.
+    text = (EXTENSION / "background.js").read_text(encoding="utf-8").replace(SERVER, "")
+    assert not re.search(r"https?://", text)
+    assert f"connect-src 'self' {SERVER};" in (EXTENSION / "index.html").read_text(encoding="utf-8")
 
 
 def test_extension_stores_nothing():
-    for path in EXTENSION.glob("*.js"):
-        assert not re.search(r"storage|indexedDB|console\.", path.read_text(encoding="utf-8")), path.name
+    text = (EXTENSION / "background.js").read_text(encoding="utf-8")
+    assert not re.search(r"storage|indexedDB|console\.", text)

@@ -17,13 +17,14 @@ PANEL = f"http://{config.HOST}:{config.PORT}"
 START_SECONDS = 180  # the first start after setup can be slow
 
 
-def is_running() -> bool:
-    """True if CV Scorer, and not another program, answers at its address."""
+def running_version() -> str | None:
+    """Return the version of the CV Scorer that is running, or None if none is."""
     try:
         with urllib.request.urlopen(f"{PANEL}/health", timeout=5) as response:
-            return json.load(response)["server"] == "running"
+            answer = json.load(response)
+            return answer.get("version", "1") if answer["server"] == "running" else None
     except (OSError, ValueError, KeyError, TypeError):
-        return False
+        return None
 
 
 def is_port_taken() -> bool:
@@ -35,7 +36,7 @@ def is_port_taken() -> bool:
 def open_when_ready() -> None:
     deadline = time.monotonic() + START_SECONDS
     while time.monotonic() < deadline:
-        if is_running():
+        if running_version():
             webbrowser.open(PANEL)
             print(f"\nCV Scorer is running at {PANEL}")
             print("Keep this window open while you use it. Close it to stop CV Scorer.", flush=True)
@@ -44,7 +45,13 @@ def open_when_ready() -> None:
 
 
 def main() -> None:
-    if is_running():
+    version = running_version()
+    if version and version != config.VERSION:
+        raise SystemExit(
+            "CV Scorer was updated, but the old version is still running. Close its window, "
+            "which is also called CV Scorer, then open start.cmd again."
+        )
+    if version:
         print("CV Scorer is already running.")
         webbrowser.open(PANEL)
         return

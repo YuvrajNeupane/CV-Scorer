@@ -2,22 +2,23 @@
 
 A language model can make things up, so its answer is never trusted. Each
 suggestion is checked word by word against the original, and anything that was
-not there is refused.
+not there is refused. The same scorer as for the CV then picks the best one.
 """
 
 import json
 import logging
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from server import config, processes
-from server.bullets import MAX_SCORE, NUMBER, RESULT_VERBS, score_bullet, strong_verb
+from server.bullets import MAX_SCORE, NUMBER, RESULT_VERBS, Bullet, score_bullet, strong_verb
 from server.keywords import find_skills
 
 logger = logging.getLogger(__name__)
 
-ATTEMPTS = 2
+CANDIDATES = 3
+GOOD_SCORE = 8  # CvPanel.tsx calls a bullet strong from here
 ANSWER_SECONDS = 180
 
 
@@ -28,6 +29,8 @@ class Rewrite:
     new_text: str | None
     new_score: int | None
     message: str
+    why: list[str] = field(default_factory=list)  # what is better than the original
+    missing: list[str] = field(default_factory=list)  # names of checks it does not pass
 
 
 class Unavailable(Exception):
@@ -35,7 +38,7 @@ class Unavailable(Exception):
 
 
 def improve(bullet: str, job_description: str = "") -> Rewrite:
-    """Suggest a wording that scores higher and adds no facts, if there is one."""
+    """Suggest the best of a few wordings that add no facts, even if it is not perfect."""
     old = score_bullet(bullet)
     if not old.text or old.score == MAX_SCORE:
         return Rewrite(old.text, old.score, None, None, "This bullet does not need a rewrite.")
@@ -48,23 +51,82 @@ def improve(bullet: str, job_description: str = "") -> Rewrite:
         *_EXAMPLES,
         {"role": "user", "content": _request(old.text, stress)},
     ]
-    for _ in range(ATTEMPTS):
-        answer = _ask_model(messages)
-        text = _tidy(answer, old.text)
-        problem = find_problem(old.text, text)
-        if problem is None:
-            new = score_bullet(text)
-            if new.score > old.score:
-                return Rewrite(
-                    old.text, old.score, new.text, new.score, _advice(new.text)
-                )
-            lost = [check.name.lower() for check in new.checks if check.points < check.out_of]
-            problem = f"It is not better than the original. Still missing: {', '.join(lost)}."
-        messages += [
-            {"role": "assistant", "content": json.dumps({"bullet": answer})},
-            {"role": "user", "content": f"Not accepted. {problem} Try again."},
-        ]
-    return Rewrite(old.text, old.score, None, None, "No better version was found.")
+    choices = _candidates(old, messages)
+    # Our own version comes last, so it is used only if it is better than the rest.
+    choices.append(_safe_choice(old.text, _by_rules(old.text)))
+    best = max(filter(None, choices), key=_rank, default=None)
+
+    if best is None or best.score < old.score:
+        return Rewrite(
+            old.text,
+            old.score,
+            None,
+            None,
+            "None of the suggestions was better than your own line.",
+            missing=_missing(old),
+        )
+    return Rewrite(
+        old.text, old.score, best.text, best.score, _advice(best.text), _why(old, best), _missing(best)
+    )
+
+
+def _rank(choice: Bullet) -> tuple[int, bool]:
+    """Compare scores, and prefer a direct start between equal ones."""
+    return choice.score, not _OPENING.match(choice.text)
+
+
+def _candidates(old: Bullet, messages: list[dict[str, str]]) -> list[Bullet | None]:
+    """Ask the model for up to three versions, and score each. None is a refused one."""
+    # Without a real number of its own, no version can score more than this. The
+    # first of equal versions wins, so asking for more would change nothing.
+    most = GOOD_SCORE if "Contains a real number" in _missing(old) else MAX_SCORE
+    choices: list[Bullet | None] = []
+    for seed in range(CANDIDATES):
+        try:
+            answer = _ask_model(messages, seed)
+        except Unavailable:
+            if not choices:
+                raise
+            break  # what there is may be good enough
+        choices.append(_safe_choice(old.text, answer))
+        if choices[-1] and _rank(choices[-1]) >= (most, True):
+            break
+    return choices
+
+
+def _safe_choice(old: str, answer: str) -> Bullet | None:
+    text = _make_safe(old, answer)
+    return score_bullet(text) if text and _words(text) != _words(old) else None
+
+
+def _missing(bullet: Bullet) -> list[str]:
+    return [check.name for check in bullet.checks if check.points < check.out_of]
+
+
+def _why(old: Bullet, new: Bullet) -> list[str]:
+    """Say in a few words what is better, from the checks and never from the model."""
+    failed, passed = set(_missing(old)), {check.name for check in new.checks} - set(_missing(new))
+    better = failed & passed
+    reasons = []
+    first = new.text.split()[0].strip(",.")
+    opening = _OPENING.match(old.text)
+    if "Starts with a strong action verb" in better:
+        reasons.append(f'Starts with a strong verb, "{first}"')
+    if opening and not new.text.startswith(opening[0]):
+        reasons.append(f'Drops "{opening[0].strip()}"')
+    elif "Avoids weak phrases" in better:
+        reasons.append("Drops a weak phrase")
+    if "Shows a result or purpose" in better:
+        reasons.append("Adds a result for you to complete" if "[" in new.text else "Shows a result")
+    elif re.search(r"\[(?:x%|number)\]", new.text, re.I):
+        reasons.append("Adds a gap for your real number")
+    if "[tool]" in new.text:
+        reasons.append("Adds a gap for the tool you used")
+    if "Is 10 to 28 words long" in better:
+        reasons.append("Has a better length")
+    if "Says clearly what was done" in better:
+        reasons.append("Says more clearly what was done")
+    return reasons[:3] or ["Uses clearer wording"]
 
 
 def _advice(text: str) -> str:
@@ -73,29 +135,113 @@ def _advice(text: str) -> str:
     return "Check that this is still true before you use it."
 
 
+# --- Turning an answer into a safe suggestion ------------------------------
+
+_RESULT_AT_END = re.compile(
+    r",? (?:and |thereby |thus )?(?:resulting in|leading to|(?:improv|increas|reduc|enhanc|boost|ensur|"
+    r"enabl|achiev|optimis|optimiz|streamlin|accelerat|sav|cutt|rais|minimis|minimiz)ing)\b[^,]*$",
+    re.I,
+)
+
+
+def _make_safe(old: str, answer: str) -> str | None:
+    """Return the answer with a result to fill in, or None if it changes the facts."""
+    text = _tidy(answer, old)
+    choices = [text]
+    if "Shows a result or purpose" in _missing(score_bullet(old)):
+        # Often the model invented only the result, so also try the line without it.
+        choices.append(_tidy(_RESULT_AT_END.sub("", text.rstrip(".")), old))
+    for choice in map(_add_result, choices):
+        if find_problem(old, choice) is None:
+            return choice
+    return None
+
+
 def _tidy(answer: str, original: str) -> str:
     text = re.sub(r"\s+", " ", answer).strip().strip("\"•-* ")
-    text = text.rstrip(".")
-    return f"{text}." if original.endswith(".") else text
+    text = re.sub(r"\[x ?%\]", "[X%]", text, flags=re.I).rstrip(".")
+    return f"{text}." if text and original.endswith(".") else text
+
+
+def _add_result(text: str) -> str:
+    if not text or "Shows a result or purpose" not in _missing(score_bullet(text)):
+        return text
+    line = text.rstrip(".")
+    return f"{line}, improving [task] by [X%]{text[len(line):]}"
+
+
+_OPENING = re.compile(
+    r"(?:i )?(?:(?:am|was|were|have|having|had|has|with|good|strong|solid|sound|extensive|excellent|"
+    r"practical|working|proven|hands[- ]on|gained|built|developed|acquired) )*"
+    r"(?:(?P<experience>experienced?)(?: (?:in|with|of|on|using))? |(?P<knowledge>knowledge|understanding) of |"
+    r"(?P<duty>responsible for|in charge of|tasked with|duties included?|worked on) |"
+    r"(?P<help>helped(?: with| to| in)?|assisted(?: with| in)|involved in|participated in) )",
+    re.I,
+)
+_PAST = {
+    "building": "built", "writing": "wrote", "running": "ran", "making": "made", "teaching": "taught",
+    "leading": "led", "taking": "took", "keeping": "kept", "selling": "sold", "giving": "gave",
+    "holding": "held", "meeting": "met", "dealing": "dealt", "setting": "set", "doing": "completed",
+    "looking": "looked", "using": "used", "working": "worked", "handling": "handled",
+    "supporting": "supported", "debugging": "debugged", "coding": "coded", "studying": "studied",
+}  # fmt: skip
+# One or more actions at the start, such as "designing, building and testing".
+# Only in small letters, because "Spring Boot" is not an action.
+_ACTIONS = re.compile(r"[a-z]+ing(?:, [a-z]+ing)*(?:,? and [a-z]+ing)?(?= )")
+
+
+def _by_rules(old: str) -> str:
+    """Reword a bullet without a language model: a direct verb, and the same facts."""
+    text = re.sub(r"\bvarious |,? (?:etc|and so on)\b\.?", "", old)
+    opening = _OPENING.match(text)
+    if not opening:
+        return text
+    rest = text[opening.end() :]
+    if opening["help"]:
+        return f"Supported {rest}"
+    if opening["knowledge"]:
+        return f"Applied {opening['knowledge'].lower()} of {rest}"
+
+    actions = _ACTIONS.match(rest)
+    if actions:
+        others = rest[actions.end() :]
+        before_details = re.split(r"\b(?:using|including|for|by|with|through)\b", others)[0]
+        past = re.sub(r"\w+ing", lambda word: _past(word[0]) or "?", actions[0])
+        # "Built pages and writing tests" would be wrong, so then leave it.
+        if "?" not in past and not re.search(r"(?:,| and) \w+ing\b", before_details):
+            return past[0].upper() + past[1:] + others
+    if re.match(r"[a-z]+ing ", rest):
+        return text
+    return f"{'Applied' if opening['experience'] else 'Handled'} {rest}"
+
+
+def _past(action: str) -> str | None:
+    """Return "designed" for "designing", or None if it may not be an action."""
+    action = action.lower()
+    if action in _PAST or not strong_verb(action):
+        return _PAST.get(action)
+    stem = action[:-3]
+    return f"{stem[:-1]}ied" if re.search(r"[^aeiou]y$", stem) else f"{stem}ed"
 
 
 # --- What the model is told ------------------------------------------------
 
-PLACEHOLDERS = ("[add your number]", "[add your result]", "[task]", "[team]", "[tool]")
+PLACEHOLDERS = ("[X%]", "[number]", "[task]", "[team]", "[tool]")
 
-_INSTRUCTIONS = f"""You improve one bullet point from a CV. Write in British English.
+_INSTRUCTIONS = f"""You are a professional CV writer. You improve one bullet point. Write in British English.
 
-Structure: strong verb + what was done + tool or method + result.
+Structure: strong verb + the task or problem + how it was done (tools or method) + measurable result.
 
 Rules:
 - Use only facts from the original bullet. Never add a number, tool, skill, employer or result.
 - Keep every number, name and tool from the original.
-- Reuse the words of the original. Do not swap them for fancier ones.
-- Start with a verb in the past tense. Use the action in the original if there is one: "in charge of ordering" becomes "Ordered", and "ran" stays "Ran". Otherwise use Built, Created, Produced, Prepared, Maintained or Completed.
+- Reuse the words of the original. No buzzwords and no filler.
+- Start with a verb in the past tense that says what the person did. "Having experience in developing" becomes "Developed", "in charge of ordering" becomes "Ordered", and "ran" stays "Ran". If the original names no action, use Built, Created, Produced, Prepared, Maintained or Completed.
+- Never start with Experience, Having, Gained or Responsible.
 - Never claim a bigger role. If the person helped or supported, say so. Only write Led or Managed if the original says it.
 - Where a fact is missing, use a placeholder: {", ".join(PLACEHOLDERS)}. Use no other brackets.
-- If the original shows no result, end with one of these, whichever suits the work: , improving [task] by [add your number] / , increasing [task] by [add your number] / , reducing [task] by [add your number]
-- Write 10 to 28 words in one sentence.
+- If the original shows no result, end with one of these, whichever suits the work: , improving [task] by [X%] / , increasing [task] by [X%] / , reducing [task] by [X%]
+- Write one precise sentence of 20 to 28 words. If the original has few facts, write fewer words and do not pad.
 """
 
 
@@ -116,27 +262,33 @@ def _example(before: str, after: str) -> list[dict[str, str]]:
 _EXAMPLES = [
     *_example(
         "Responsible for making Power BI reports.",
-        "Built Power BI reports for [team], reducing [task] by [add your number].",
+        "Built Power BI reports for [team], reducing [task] by [X%].",
     ),
     *_example(
-        "Was in charge of checking invoices for 5 shops",
-        "Checked invoices for 5 shops using [tool], reducing [task] by [add your number]",
+        "Having experience in developing mobile apps using Kotlin, Swift and Firebase, with offline storage for field staff.",
+        "Developed mobile apps with offline storage for field staff using Kotlin, Swift and Firebase, reducing [task] by [X%].",
     ),
     *_example(
         "Helped with stock checks in the warehouse",
-        "Supported stock checks in the warehouse using [tool], improving [task] by [add your number]",
+        "Supported stock checks in the warehouse using [tool], improving [task] by [X%]",
     ),
 ]
 
 
-def _ask_model(messages: list[dict[str, str]]) -> str:
+def _ask_model(messages: list[dict[str, str]], seed: int) -> str:
+    """Ask for one version. The first is the likeliest wording, and the others differ from it."""
+    if ollama.status() == "not installed":
+        raise Unavailable("Ollama is not installed. Run: python scripts/download_ollama.py")
     if status() == "not installed":
         raise Unavailable(
-            "Suggested rewrites are not installed. Run: python scripts/download_ollama.py"
+            f"The language model {config.REWRITE_MODEL} is not downloaded. "
+            "Run: python scripts/download_ollama.py"
         )
     port = ollama.start()
     if port is None:
-        raise Unavailable("Ollama did not start, so rewrites are not available.")
+        raise Unavailable(
+            "Ollama is installed but did not start. Close the CV Scorer window and open start.cmd again."
+        )
     request = {
         "model": config.REWRITE_MODEL,
         "messages": messages,
@@ -148,7 +300,12 @@ def _ask_model(messages: list[dict[str, str]]) -> str:
             "properties": {"bullet": {"type": "string"}},
             "required": ["bullet"],
         },
-        "options": {"temperature": 0, "seed": 1, "num_ctx": 2048, "num_predict": 150},
+        "options": {
+            "temperature": 0.7 if seed else 0,
+            "seed": seed,
+            "num_ctx": 2048,
+            "num_predict": 200,
+        },
     }
     try:
         answer = processes.ask(port, "/api/chat", json.dumps(request).encode(), ANSWER_SECONDS)
@@ -179,12 +336,14 @@ _LINKING = set(
 _NEUTRAL_VERBS = set(
     """
     built created produced prepared compiled completed delivered provided maintained organised
-    organized performed handled
+    organized performed handled developed applied
     """.split()
 )
 _SUPPORTING = re.compile(
     r"\b(?:help|assist|support|contribut|participat|shadow|involved in|part of|member of)\w*", re.I
 )
+_LEADING = re.compile(r"\bleading (?:an?|the|teams?|\d+)\b", re.I)
+_KNOWING = re.compile(r"\b(?:knowledge|understanding|awareness|familiar\w*|exposure)\b", re.I)
 _NEGATIVE = re.compile(r"\b(?:no|not|never|without|\w+n['’]t)\b", re.I)
 # Words of the original that a better version may drop.
 _FILLER = set(
@@ -192,6 +351,8 @@ _FILLER = set(
     responsible responsibility duty duties include included including various general daily etc
     make making made do doing did done work worked working task tasks thing things stuff help
     helped helping with tasked charge involved several many lot lots good my i we our
+    experience experienced having hands-on hands gained strong solid sound extensive excellent
+    practical proven such
     """.split()
 )
 KEPT_SHARE = 0.6
@@ -202,7 +363,7 @@ def find_problem(old: str, new: str) -> str | None:
     if not new:
         return "There was no bullet."
     for placeholder in re.findall(r"\[[^\]]*\]?", new):
-        if placeholder.lower() not in PLACEHOLDERS and placeholder not in old:
+        if placeholder not in PLACEHOLDERS and placeholder not in old:
             return f"{placeholder} is not one of the placeholders."
     plain = re.sub(r"\[[^\]]*\]", " | ", new)
 
@@ -219,18 +380,22 @@ def find_problem(old: str, new: str) -> str | None:
     helped = _SUPPORTING.search(old)
     if helped and not _SUPPORTING.search(plain):
         return "The person helped or supported. Say so, and do not claim the whole job."
+    if _KNOWING.search(old) and not _KNOWING.search(plain):
+        return "The original only says the person knows it. Keep that meaning."
     for word in new_words:
         if word in _LINKING or _stem(word) in old_stems:
             continue
         if helped and _SUPPORTING.fullmatch(word):
             continue
+        if word == "led" and _LEADING.search(old):
+            continue
         verb = strong_verb(word)
         if verb in RESULT_VERBS:
             # A result that is not in the original needs a gap for the real one.
             after = new.lower().split(word, 1)[-1]
-            if re.search(r"\[add your (?:number|result)\]", after):
+            if re.search(r"\[(?:x%|number)\]", after):
                 continue
-            return f"The original does not say {word}. Add [add your number] after it."
+            return f"The original does not say {word}. Add [X%] after it."
         if word not in _NEUTRAL_VERBS:
             return f"The word {word} is not in the original."
 
@@ -263,8 +428,18 @@ def _is_number(word: str) -> bool:
     return bool(re.search(r"\d", word) or NUMBER.fullmatch(word)) or word in ("one", "half")
 
 
+# Words that mean the same. "Led" is left out, because "leads" and "leading" are often not about leading people.
+_SAME = {
+    "built": "build", "wrote": "write", "written": "write", "ran": "run", "made": "make",
+    "taught": "teach", "took": "take", "taken": "take", "kept": "keep", "sold": "sell",
+    "gave": "give", "given": "give", "held": "hold", "met": "meet", "dealt": "deal",
+    "multiple": "several",
+}  # fmt: skip
+
+
 def _stem(word: str) -> str:
     """Reduce a word so that report, reports, reported and reporting are equal."""
+    word = _SAME.get(word, word)
     word = re.sub(r"iz(?=e|ing|ation)", "is", word)
     if len(word) > 4 and word.endswith(("ies", "ied")):
         return f"{word[:-3]}y"

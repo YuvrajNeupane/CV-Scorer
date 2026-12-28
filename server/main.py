@@ -6,7 +6,7 @@ from typing import Annotated, TypeVar
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import RedirectResponse
 from starlette.staticfiles import StaticFiles
@@ -14,6 +14,7 @@ from starlette.staticfiles import StaticFiles
 from server import config, grammar, meaning, rewrite
 from server.detect import Detection, detect
 from server.extract import Extraction, ExtractError, extract
+from server.job_link import Job, LinkError, read_job_link
 from server.score import Score, ScoreError, score
 
 Input = TypeVar("Input", bound=BaseModel)
@@ -75,6 +76,7 @@ def health() -> dict[str, str]:
     """Report which parts of the tool are available."""
     return {
         "server": "running",
+        "version": config.VERSION,
         "grammar": grammar.languagetool.status(),
         "ollama": rewrite.status(),
     }
@@ -140,6 +142,25 @@ async def rewrite_bullet(request: Request) -> rewrite.Rewrite:
         return await run_in_threadpool(rewrite.improve, sent.bullet, sent.job_description)
     except rewrite.Unavailable as error:
         raise HTTPException(503, str(error)) from None
+
+
+class JobLinkInput(BaseModel):
+    # Anything else is refused, so a CV can never be sent along by mistake.
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(max_length=config.MAX_LINK_CHARACTERS)
+
+
+@app.post("/job-link")
+async def job_link(request: Request) -> Job:
+    """Open one public web page, and return the job description in it.
+
+    This is the only route that uses the internet.
+    """
+    sent = await _read_json(request, JobLinkInput)
+    try:
+        return await run_in_threadpool(read_job_link, sent.url)
+    except LinkError as error:
+        raise HTTPException(422, str(error)) from None
 
 
 async def _read_json(request: Request, model: type[Input]) -> Input:

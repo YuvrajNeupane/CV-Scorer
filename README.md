@@ -2,7 +2,7 @@
 
 CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs on your own computer, so your CV is never uploaded anywhere.
 
-![A CV open in Chrome, with the CV Scorer panel beside it showing a bullet point and a better version](docs/images/chrome.png)
+![A CV open in Chrome, with the CV Scorer panel beside it showing how well the CV fits each kind of job](docs/images/chrome.png)
 
 *The CVs in these pictures are invented.*
 
@@ -14,8 +14,11 @@ CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft 
 
 ## What it does
 
-- **Score your CV out of 100**, either against a job description you paste in or against a general profile for your field.
-- **Show missing skills** that the job asks for and your CV does not mention. Only add a skill if you really have it.
+- **Show which kind of job your CV fits best**, and score it out of 100 for that role. You can choose another role.
+- **Match your CV with a job**, from a link or a pasted description, with a separate score for that job.
+- **Explain every point.** Select one of the four smaller scores to see what earned points and what lost them.
+- **Show missing skills**, marked as required or nice to have. Only add a skill if you really have it.
+- **Show the job's own words** for skills that your CV already has under another name, such as "Entra ID" for "Azure AD".
 - **Suggest stronger bullet points**, showing the old and new versions with a score for each.
 - **Check grammar** in British English.
 - **Check each part of your CV**: name, contact details, sections, job dates, skills and tools, UK conventions, and stock phrases that sound AI-written. This is advice and does not change the score.
@@ -29,31 +32,36 @@ You will see the same panel, and the same score for the same text, in Chrome and
 
 | Part | Weight | What it measures |
 |---|---|---|
-| Job match | 50 | Required and preferred skills found, plus similarity of meaning |
+| Job match or Role match | 50 | Skills found, plus similarity of meaning |
 | Writing | 25 | How strong your bullet points are |
 | ATS format | 15 | Readable text, standard headings and a simple layout |
 | Grammar | 10 | Errors relative to the length of the CV |
 
 - The same CV and job description always give the same score. A language model never chooses the number.
 - Repeating a keyword earns nothing extra.
-- Without a job description, the result is labelled "General score" and is less reliable. The profiles are data analyst, hotel management, IT support and Java full-stack developer.
+- The points in each part add up to the total. If grammar is not available, the other parts share its points.
+- The fit for a role, in percent, is the same as its Role match.
+- The **My CV** score has no job description to go by, so it is less reliable than a **Job match** score. The roles are data analyst, hotel management, IT support and Java full-stack developer.
 
 ## About the suggestions
 
 A suggestion must never add a number, skill, employer or result that is not in your original line. Where a result is missing, you will see a placeholder to fill in yourself:
 
 - **Before:** "Responsible for making Power BI reports."
-- **After:** "Built Power BI reports for [team], reducing [task] by [add your number]."
+- **After:** "Built Power BI reports for [team], reducing [task] by [X%]."
+
+The tool asks the language model for up to three versions, refuses any that add facts, scores the rest and shows the best one. Below it you can read why it is better. If it scores less than 8 out of 10, you can also see what is still missing, which only you can add.
 
 Your document only changes when you click **Replace**.
 
 ## Privacy
 
 - Your CV text stays on your computer. There are no analytics and no cloud services.
+- **Opening a job link uses the internet.** If you paste a link and select **Match with my CV**, your computer opens that one page, as a browser would, so the website can see your internet address. Your CV is not sent. To stay offline, paste the job description instead.
 - CV text is not written to logs or saved to disk by the tool.
 - The local server accepts connections only from your own computer, and only from this project's extension and add-in.
 
-You need an internet connection during setup, to download the software and language models. The Word panel also needs one each time it opens, because Word add-ins must load a file from Microsoft. Your CV is not part of either.
+You need an internet connection during setup, to download the software and language models. The Word panel also needs one each time it opens, because Word add-ins must load a file from Microsoft. Your CV is not part of either. After that, only opening a job link uses the internet.
 
 ## How it works
 
@@ -105,10 +113,8 @@ The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be runn
 
 1. Open **start.cmd**, then close and reopen Word.
 2. Open your CV and select **CV Scorer** on the **Home** tab.
-3. The panel reads and scores the document. It does so again about two seconds after you stop typing.
-4. Under a bullet, select **Suggest better wording**, then **Copy** or **Replace**. To undo a replacement, click in the document and press Ctrl+Z.
-
-<img src="docs/images/word-panel.png" width="320" alt="The panel in Word, with a Copy button and a Replace button under a suggestion">
+3. The panel reads and scores the document. It then looks at the text every two seconds, and scores it again when it has changed and you have stopped typing. A change to one bullet may move the total by less than a point, so also look at **Writing**. For a change in a text box, a header or a footer, select **Reset**.
+4. Under **Bullets**, select **Improve**, then **Copy** or **Replace**. After Replace, the CV is scored again. To undo it, click in the document and press Ctrl+Z.
 
 - **Renewing the certificate:** it lasts one year. When it expires, the panel stops opening. Open **setup.cmd** again and say yes to Word, then restart CV Scorer and Word.
 - **Internet connection:** Word add-ins must load a file called `office.js` from Microsoft, so the panel needs a connection to open. Your CV is not sent to Microsoft by this tool.
@@ -119,15 +125,14 @@ The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be runn
 
 The panel is the same in Chrome, in Word and on the web page that **start.cmd** opens.
 
-1. **Give it your CV.** On the web page, paste it or choose a file. Chrome and Word read the CV that is open.
-2. **Paste the job description**, if you have one, and select **Score my CV**. Without one, you get a general score, and you can choose which field to compare your CV with.
-3. **Read the score.** Red is below 50, amber is 50 to 74, and green is 75 or more. The first score after starting can take 30 seconds or more.
-4. **Look at the full CV check and the missing skills.** Only add a skill if you really have it.
-5. **Improve your bullet points.** Select **Suggest better wording** under one. A suggestion can take a minute. Fill in any parts in [brackets] with your own facts, then use **Copy**, or **Replace** in Word.
+1. **Give it your CV.** Chrome and Word read the CV that is open. On the web page, paste it or choose a file, then select **Score my CV**. The first score after starting can take 30 seconds or more.
+2. **My CV** shows how well your CV fits each role that the tool knows, and scores it for the best one. Select another role to score it for that. Red is below 50, amber is 50 to 74, and green is 75 or more. Select one of the four smaller scores to see all of its points. The full CV check and any spelling mistakes are below.
+3. **Job match** compares your CV with one job. Paste a link or the whole description, or choose a file, then select **Match with my CV**. Many job sites, such as LinkedIn and Indeed, block links or ask you to log in. The tool does not get around that, so paste the description instead.
+4. **Bullets** lists every bullet point about your work, with a score out of 10. Select **Improve** to ask for a better version, which can take a minute. Fill in the yellow parts with your own facts, then use **Copy**, or **Replace** in Word.
 
-| The score | The full CV check |
-|---|---|
-| ![The score, with boxes for the CV and the job description](docs/images/score.png) | ![The four smaller scores, the full CV check and the missing skills](docs/images/checks.png) |
+![The three tabs: My CV, Job match and Bullets](docs/images/tabs-light.png)
+
+The panel is light or [dark](docs/images/tabs-dark.png), like Windows or Chrome.
 
 **Reset** clears everything in the panel so that you can start again. In Chrome and Word, it then reads the open CV again. It never changes your document.
 
@@ -143,9 +148,10 @@ The panel is the same in Chrome, in Word and on the web page that **start.cmd** 
 | Chrome turned the extension off | Turn on **Developer mode** in `chrome://extensions` |
 | **CV Scorer** is not on Word's **Home** tab | Open **setup.cmd** again and say yes to Word. Then close every Word window and open Word again |
 | The Word panel is empty or shows an error | Check that **start.cmd** is running and that you are online, then close and reopen the panel. If it worked for a year and then stopped, [renew the certificate](#word-add-in) |
-| "Not available: Grammar" or "Suggested rewrites" | Open **setup.cmd** again to add that part. The rest works without it |
+| "Not available: Grammar" or "Better wording" | Open **setup.cmd** again to add that part. The rest works without it |
 | Suggestions are slow | The language model runs on your own processor. Close other large programs, because it needs about 3 GB of free memory |
-| The score looks too low | Check which field your CV is compared with, or paste a real job description |
+| A job link does not work | The site blocks other programs, needs a login, or shows the job in a way that cannot be read. Paste the description instead |
+| The score looks too low | Check which role is selected under **My CV**, or match your CV with a real job |
 
 If this does not help, [open an issue](https://github.com/YuvrajNeupane/CV-Scorer/issues). Describe the problem, but **never post your CV**, because issues are public.
 
@@ -165,7 +171,7 @@ Then remove the extension from `chrome://extensions` and delete the folder. If s
 - **PDFs cannot be edited:** suggestions for a PDF can only be copied.
 - **Scanned PDFs:** a scan with no readable text cannot be scored. You will see a warning instead.
 - **Recognising a CV:** detection works for CVs in English that use common headings, such as Experience and Education. It can miss a CV with unusual headings or no contact details.
-- **Skills:** the tool only knows the skills in its own lists. For a job outside its four fields, it may recognise too few to be reliable, and it will tell you so.
+- **Skills:** the tool only knows the skills in its own lists. For a job outside its four roles, it may recognise too few to be reliable, and it will tell you so.
 - **Grammar:** unknown words that look like names or tools are not reported, so a misspelt name or tool will be missed. So will some wrong words that are real words, such as "there" for "their".
 - **Suggested rewrites:** a suggestion that adds a fact is refused, so some bullets get none. The check compares words, not meaning, so always read a suggestion before you use it.
 - **AI-written text:** no tool can prove who wrote a CV. This one only lists stock phrases that are common in AI-written text, and people use them too.
@@ -197,7 +203,7 @@ The fifth command downloads [Ollama](https://ollama.com) and the [Qwen3 4B](http
 
 Then open <http://127.0.0.1:8765> to use the panel. Press Ctrl+C in PowerShell to stop the server.
 
-The panel is shared with the web page. After changing a file in `panel/`, run `.venv\Scripts\python scripts\copy_panel.py`, then reload the extension.
+The panel is written in React, Tailwind CSS and shadcn/ui, in `panel-src/`. The built files are part of this repository, so you need [Node.js](https://nodejs.org) only to change the panel. After a change, run `.venv\Scripts\python scripts\build_panel.py`. It builds the panel for the web page, Chrome and Word. Then reload the extension. Do not edit `panel/panel.js` or `panel/panel.css`, because the next build replaces them.
 
 To change a library, edit `requirements.txt`, and put the exact versions that you tested in `requirements-lock.txt`.
 
@@ -223,7 +229,7 @@ To score a CV without the web page, against a job description saved as a PDF, Wo
 
 Leave out the job description to get a general score.
 
-To support a new field of work, add a JSON file to `server/profiles/`, using one of the existing files as a guide.
+To support a new field of work, add a JSON file to `server/profiles/`, using one of the existing files as a guide. For each skill, `also` lists other names that mean exactly the same, which the panel may suggest as the job's own words. `related` lists names that count as the skill but mean something slightly different, and these are never suggested.
 
 To run the tests:
 
@@ -235,6 +241,6 @@ To run the tests:
 
 ## Licence
 
-CV Scorer is released under the [MIT licence](LICENSE). The programs, libraries and models that setup downloads have their own licences, listed in [THIRD-PARTY-LICENCES.md](THIRD-PARTY-LICENCES.md).
+CV Scorer is released under the [MIT licence](LICENSE). The libraries in the panel, and the programs, libraries and models that setup downloads, have their own licences, listed in [THIRD-PARTY-LICENCES.md](THIRD-PARTY-LICENCES.md).
 
 CV Scorer is an independent project. It is not made, supported or endorsed by Microsoft or Google.

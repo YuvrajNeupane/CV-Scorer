@@ -25,8 +25,8 @@ Both front ends only send text or files to the server and display the result, so
 
 ## Non-negotiable product rules
 
-- **Private:** CV text never leaves the computer. No analytics, no cloud APIs. Do not write CV text to logs or disk.
-- **No invented facts:** a rewrite must never add a number, skill, employer or result that is not in the original. Where a result is missing, insert `[add your number]`.
+- **Private:** CV text never leaves the computer. No analytics, no cloud APIs. Do not write CV text to logs or disk. The one use of the internet is `/job-link`, which opens a job page only when the user asks, and never sends CV text.
+- **No invented facts:** a rewrite must never add a number, skill, employer or result that is not in the original. Where a number is missing, insert `[X%]` or `[number]`.
 - **User decides:** never change a document automatically. Only change it when the user clicks Replace.
 - **Honest score:** the score is our own estimate, not any employer's real ATS score. Say so in the panel and README.
 - **Repeatable score:** scores come from rules and embeddings, never from asking the language model for a number. Same input, same score.
@@ -41,7 +41,8 @@ Both front ends only send text or files to the server and display the result, so
 | Meaning match | sentence-transformers, small model, runs on CPU |
 | Grammar | LanguageTool, run locally (needs Java), set to en-GB |
 | Rewriting | Ollama with a small Qwen or Llama model, name set in config |
-| Chrome extension | Manifest V3, plain HTML/CSS/JavaScript, Side Panel API |
+| Panel | React, Tailwind and shadcn/ui, built with Vite into one script and one style sheet. No CDN links |
+| Chrome extension | Manifest V3, Side Panel API |
 | Word add-in | Office.js task pane |
 | Tests | pytest |
 
@@ -65,8 +66,11 @@ cv-scorer/
     bullets.py         score each bullet
     grammar.py         LanguageTool
     rewrite.py         Ollama rewrites and safety checks
+    details.py         what earns and loses points
+    job_link.py        reads one public job page
     profiles/          one JSON file per domain
-  panel/               shared interface
+  panel-src/           source of the shared interface
+  panel/               the built interface, do not edit
   chrome-extension/
   word-addin/
   tests/
@@ -83,8 +87,9 @@ cv-scorer/
 | `GET /health` | none | status of server, grammar and Ollama |
 | `POST /extract` | PDF or DOCX | text and layout warnings |
 | `POST /detect` | text | is_cv, confidence, signals found |
-| `POST /score` | CV text, optional job description | total, sub-scores, missing skills, bullets, warnings |
+| `POST /score` | CV text, optional job description or profile | total, sub-scores with their points, roles, missing skills, keywords, bullets, warnings |
 | `POST /rewrite` | one bullet, optional job description | new bullet, old score, new score |
+| `POST /job-link` | one public web address | job title and text |
 
 Security: any website can try to call a localhost server. Allow only our own extension and add-in origins, check the Host header, limit upload size, and never use a wildcard CORS setting.
 
@@ -136,28 +141,33 @@ Details:
 
 ### Rewrites
 
-Structure: **strong verb + what was done + tool or method + result**.
+Structure: **strong verb + the task or problem + tool or method + measurable result**. One precise sentence of about 20 to 28 words, shorter if the original has few facts. British English, no buzzwords or filler.
 
 1. Send the bullet to Ollama with the "no invented facts" rule.
 2. Compare numbers, tools and names in the output with the original. Reject anything new.
-3. Score the new bullet with the same scorer. A placeholder does not count as a number.
-4. Show it only if it scores higher. Retry once, otherwise say no better version was found.
+3. Ask for up to 3 candidates, and score each with the same scorer. A placeholder does not count as a number. Stop early only when no other candidate could score more.
+4. Add one version made by rules, so that there is a safe suggestion when every answer is refused.
+5. Show the best one. If it scores below 8, also show what is still missing. Never show one that scores lower than the original.
+6. Under it, say in a few words why it is better. This comes from the checks, never from the language model.
+7. If Ollama or its model is missing, or does not start, say which.
 
 Example:
 
 - Before: "Responsible for making reports."
-- After: "Built Power BI reports for [team], reducing [task] by [add your number]."
+- After: "Built Power BI reports for [team], reducing [task] by [X%]."
 - This is only valid if Power BI is already in the original bullet. Otherwise the tool must be a placeholder too.
 
 ## Interface
 
 One simple side panel, identical in Chrome and Word:
 
-1. Large score circle: red below 50, amber 50 to 74, green 75 and above. Always show the number too.
-2. Box to paste the job description.
-3. Four small scores: Job match, Writing, ATS format, Grammar.
-4. Missing skills. Tell the user to add a skill only if they really have it.
-5. Suggestions: old line and score, new line and score, then **Copy**, and **Replace** in Word only.
+1. **My CV:** the fit for every profile in percent, best first, with a choice of role. Then the score for that role, the full CV check, spelling and notes.
+2. **Job match:** paste a link or the description. Then the score for that job, the missing skills (required or nice to have) and the keywords, which are the job's own words for skills the CV already shows. Tell the user to add a skill only if they really have it.
+3. **Bullets:** every bullet with its score. **Improve** asks for a better line, then **Copy**, and **Replace** in Word only.
+
+- Score circle: red below 50, amber 50 to 74, green 75 and above. Always show the number too.
+- Four small scores: Job match (or Role match), Writing, ATS format, Grammar. Each opens a list of points that adds up to its score.
+- The language model is only asked after a click on Improve.
 
 No menus, accounts or settings pages in version 1.
 
@@ -201,7 +211,7 @@ First prove that a local PDF can be read. Then add detection, badge and side pan
 **Done when:** a CV PDF shows the badge and score, and an ordinary page stays quiet.
 
 ### Phase 8: Word add-in
-HTTPS, sideloading, reading the document, rescoring about 2 seconds after typing stops, and Replace. Before replacing, check that the original line has not changed.
+HTTPS, sideloading, reading the document, rescoring a few seconds after typing stops, and Replace. Read the text from Word every 2 seconds and score only when it changed, because Word does not send its change events for every document. Before replacing, check that the original line has not changed.
 **Done when:** editing a bullet updates the score, and Replace changes only that line, keeps its formatting and can be undone.
 
 ### Phase 9: Easy installation

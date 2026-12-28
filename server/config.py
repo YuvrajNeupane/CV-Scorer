@@ -25,6 +25,11 @@ ALLOWED_ORIGINS = [
     f"https://localhost:{WORD_PORT}",
 ]
 
+# Raise this here and in panel-src/src/server.ts when the panel needs something
+# new from the server. A server that was left open during an update then gives a
+# clear message instead of answers that the panel cannot read.
+VERSION = "3"
+
 # The web page where a CV can be uploaded and scored.
 PANEL_PATH = Path(__file__).resolve().parent.parent / "panel"
 WORD_PATH = PANEL_PATH.parent / "word-addin"
@@ -37,6 +42,9 @@ MAX_TEXT_BYTES = 1024 * 1024
 
 # The longest CV or job description to score, about 20 pages.
 MAX_SCORE_CHARACTERS = 60_000
+
+# The longest link to a job description.
+MAX_LINK_CHARACTERS = 2_000
 
 # The longest bullet to rewrite.
 MAX_BULLET_CHARACTERS = 1_000

@@ -2,6 +2,14 @@
 
 The skills come from the JSON files in the profiles folder. To support a new
 field of work, add a file there. No code needs to change.
+
+Each skill can have two lists of other names. Both count towards the score:
+    also     other names for exactly the same thing, such as "PowerBI"
+    related  things that show the skill but are not equal to it, such as
+             "Zendesk" for ticketing systems. Names that are equal to each
+             other go in a list of their own.
+Only equal names are ever suggested as a different wording, because swapping
+"Zendesk" for "ServiceNow" would invent a skill.
 """
 
 import json
@@ -11,13 +19,12 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from server.detect import _JOB_TITLE
+
 PROFILE_FOLDER = Path(__file__).parent / "profiles"
 
 REQUIRED_WEIGHT = 2
 PREFERRED_WEIGHT = 1
-
-# A CV that scores below this for every profile is probably about another field.
-CLOSE_ENOUGH = 0.2
 
 
 @dataclass(frozen=True)
@@ -36,6 +43,12 @@ class JobSkills:
     text: str  # the job description without sections such as benefits
 
 
+@dataclass(frozen=True)
+class Keyword:
+    use: str  # the words in the job description
+    now: str  # the words in the CV, which mean the same
+
+
 @lru_cache
 def _load() -> tuple[dict[str, Profile], dict[str, re.Pattern], dict[str, re.Pattern]]:
     """Read the profiles, and prepare one search pattern for each skill."""
@@ -45,7 +58,7 @@ def _load() -> tuple[dict[str, Profile], dict[str, re.Pattern], dict[str, re.Pat
     for path in sorted(PROFILE_FOLDER.glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         for skill in data["skills"]:
-            names = [skill["name"], *skill.get("also", [])]
+            names = [name for group in _groups(skill) for name in group]
             if skill.get("match_case"):
                 # A short name that is also an ordinary word, such as Excel.
                 exact.setdefault(skill["name"], set()).update(
@@ -68,6 +81,12 @@ def _load() -> tuple[dict[str, Profile], dict[str, re.Pattern], dict[str, re.Pat
         {name: re.compile(rf"(?<!\S)(?:{_either(words)})(?!\S)") for name, words in plain.items()},
         {name: re.compile(rf"(?<![\w&])(?:{'|'.join(sorted(words))})(?![\w&])") for name, words in exact.items()},
     )
+
+
+def _groups(skill: dict) -> list[list[str]]:
+    """Return the names of a skill, with those that are equal in one list."""
+    related = [names if isinstance(names, list) else [names] for names in skill.get("related", [])]
+    return [[skill["name"], *skill.get("also", [])], *related]
 
 
 def _either(words: set[str]) -> str:
@@ -126,11 +145,65 @@ def skill_words() -> frozenset[str]:
     words = set()
     for path in PROFILE_FOLDER.glob("*.json"):
         for skill in json.loads(path.read_text(encoding="utf-8"))["skills"]:
-            for name in [skill["name"], *skill.get("also", [])]:
+            for name in (name for group in _groups(skill) for name in group):
                 if name.islower() and " " in name:
                     continue  # ordinary words, such as "analyzing data"
                 words.update(re.findall(r"[^\W_]+", name.lower()))
     return frozenset(words)
+
+
+# --- The same thing in other words -----------------------------------------
+
+
+@lru_cache
+def _equal_names() -> dict[str, list[list[str]]]:
+    """Return the names of each skill in all profiles, grouped by meaning."""
+    equal: dict[str, list[list[str]]] = {}
+    for path in sorted(PROFILE_FOLDER.glob("*.json")):
+        for skill in json.loads(path.read_text(encoding="utf-8"))["skills"]:
+            first, *related = _groups(skill)
+            groups = equal.setdefault(skill["name"], [[]])
+            groups[0] = list(dict.fromkeys([*groups[0], *first]))
+            groups += [group for group in related if group not in groups]
+    return equal
+
+
+def other_words(cv_text: str, job_text: str) -> list[Keyword]:
+    """List what the CV and the job both mention, but in different words."""
+    keywords = {}  # by the job's words, because two skills can share a name
+    for skill in sorted(find_skills(cv_text) & find_skills(job_text)):
+        for group in _equal_names()[skill]:
+            cv_names = _names_used(skill, group, cv_text)
+            job_names = _names_used(skill, group, job_text)
+            if cv_names and job_names and not cv_names.keys() & job_names.keys():
+                # The longest is the fullest, such as "Microsoft Azure".
+                use, now = (max(names.values(), key=len) for names in (job_names, cv_names))
+                keywords.setdefault(use.lower(), Keyword(use=use, now=now))
+                break
+    return list(keywords.values())
+
+
+def _names_used(skill: str, names: list[str], text: str) -> dict[str, str]:
+    """Return which of the names are in the text, as they are written there.
+
+    The keys are equal for names that differ only in spaces, hyphens, capital
+    letters or a final "s", because those are not different words.
+    """
+    exact = _load()[2].get(skill)
+    text = _NOT_A_SKILL.sub(" ", text)
+    simple = f" {_simplify(text)} "
+    used = {}
+    for name in names:
+        words = _simplify(name).split()
+        if exact and name == skill:
+            is_used = exact.search(text)
+        else:
+            is_used = f" {' '.join(words)} " in simple or f" {''.join(words)} " in simple
+        if is_used:
+            letters = [r"(?:and|&)" if word == "and" else f"{re.escape(word)}s?" for word in words]
+            written = re.search(rf"(?<!\w){r'[\W_]*'.join(letters)}(?!\w)", text, re.I)
+            used["".join(words)] = " ".join(written[0].split()) if written else name
+    return used
 
 
 # --- Job descriptions ------------------------------------------------------
@@ -213,17 +286,21 @@ def share_found(wanted: dict[str, bool], found: set[str]) -> float:
     return sum(weight for name, weight in weights.items() if name in found) / total if total else 0
 
 
-def closest_profile(cv_text: str, found: set[str]) -> tuple[Profile, bool]:
-    """Pick the profile with the best share of skills and job titles in the CV.
-
-    Also says whether the match is close enough to mean much.
-    """
+def has_title(profile: Profile, cv_text: str) -> bool:
+    """Tell whether the CV mentions a job title of this profile."""
     simple = f" {_simplify(cv_text)} "
+    return any(f" {_simplify(title)} " in simple for title in profile.titles)
 
-    def closeness(profile: Profile) -> float:
-        has_title = any(f" {_simplify(title)} " in simple for title in profile.titles)
-        return share_found(profile.skills, found) + 0.25 * has_title
 
-    # Sorted by name first, so that a tie always gives the same answer.
-    best = max(sorted(profiles().values(), key=lambda profile: profile.id), key=closeness)
-    return best, closeness(best) >= CLOSE_ENOUGH
+_LONGEST_TITLE = 8  # words
+
+
+def job_title(description: str) -> str:
+    """Return the first line of a job description if it looks like a title."""
+    line = next(filter(None, map(str.strip, description.splitlines())), "")
+    line = re.sub(r"^(?:job title|title|position|role|vacancy)\s*[:–-]\s*", "", line, flags=re.I)
+    is_title = 0 < len(line.split()) <= _LONGEST_TITLE and not line.endswith((".", ":", ",", ";"))
+    is_heading = _section(line, "required") and not _JOB_TITLE.search(line)
+    if not is_title or line.startswith(("•", "-", "*")) or is_heading:
+        return "this job"
+    return line

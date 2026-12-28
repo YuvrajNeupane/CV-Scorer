@@ -21,7 +21,12 @@ def test_health_reports_each_part(client, monkeypatch, state):
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"server": "running", "grammar": state, "ollama": "not installed"}
+    assert response.json() == {
+        "server": "running",
+        "version": config.VERSION,
+        "grammar": state,
+        "ollama": "not installed",
+    }
 
 
 def test_localhost_is_accepted(client):

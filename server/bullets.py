@@ -169,7 +169,8 @@ _PLACEHOLDER = re.compile(r"\[[^\]]*\]")
 # Numbers that are part of a name or a date say nothing about a result.
 _NAMED_NUMBER = re.compile(
     r"\b(?:windows|microsoft|office|level|year|key stage|iso|grade|version|server|python|band|"
-    r"phase|stage|sage|dynamics|html|tier|class|room|page)\s+\d[\d.]*|\b(?:19|20)\d\d\b|\b24/7\b",
+    r"phase|stage|sage|dynamics|html|tier|class|room|page|java|jdk|angular|react|boot|"
+    r"oracle|php|node|ubuntu|junit|es)\s+\d[\d.]*|\b(?:19|20)\d\d\b|\b24/7\b",
     re.I,
 )
 NUMBER = re.compile(

@@ -1,6 +1,6 @@
 # Licences of the software that CV Scorer uses
 
-CV Scorer's own code is under the [MIT licence](LICENSE). None of the software below is part of this repository. Setup downloads it to your computer from the places linked here, and each part keeps its own licence.
+CV Scorer's own code is under the [MIT licence](LICENSE). The [libraries in the panel](#libraries-in-the-panel) are part of this repository. Setup downloads everything else to your computer from the places linked here. Each part keeps its own licence.
 
 This list was checked against each project's own licence information. If the two ever differ, theirs is correct.
 
@@ -93,3 +93,35 @@ Some of these include smaller parts under other licences. After setup, you can r
 |---|---|
 | [pytest](https://pypi.org/project/pytest/) | MIT |
 | [httpx2](https://pypi.org/project/httpx2/) | BSD-3-Clause |
+
+## Libraries in the panel
+
+The panel for the web page, Chrome and Word includes these. The full texts are in [panel/licences.md](panel/licences.md).
+
+| Library | Version | Licence |
+|---|---|---|
+| [@radix-ui/react-collection](https://www.npmjs.com/package/@radix-ui/react-collection) | 1.2.6 | MIT |
+| [@radix-ui/react-compose-refs](https://www.npmjs.com/package/@radix-ui/react-compose-refs) | 1.1.7 | MIT |
+| [@radix-ui/react-context](https://www.npmjs.com/package/@radix-ui/react-context) | 1.3.2 | MIT |
+| [@radix-ui/react-direction](https://www.npmjs.com/package/@radix-ui/react-direction) | 1.2.2 | MIT |
+| [@radix-ui/react-id](https://www.npmjs.com/package/@radix-ui/react-id) | 1.1.9 | MIT |
+| [@radix-ui/react-presence](https://www.npmjs.com/package/@radix-ui/react-presence) | 1.1.17 | MIT |
+| [@radix-ui/react-primitive](https://www.npmjs.com/package/@radix-ui/react-primitive) | 2.2.6 | MIT |
+| [@radix-ui/react-roving-focus](https://www.npmjs.com/package/@radix-ui/react-roving-focus) | 1.3.1 | MIT |
+| [@radix-ui/react-slot](https://www.npmjs.com/package/@radix-ui/react-slot) | 1.5.6 | MIT |
+| [@radix-ui/react-tabs](https://www.npmjs.com/package/@radix-ui/react-tabs) | 1.2.8 | MIT |
+| [@radix-ui/react-use-callback-ref](https://www.npmjs.com/package/@radix-ui/react-use-callback-ref) | 1.1.9 | MIT |
+| [@radix-ui/react-use-controllable-state](https://www.npmjs.com/package/@radix-ui/react-use-controllable-state) | 1.3.6 | MIT |
+| [@radix-ui/react-use-effect-event](https://www.npmjs.com/package/@radix-ui/react-use-effect-event) | 0.0.9 | MIT |
+| [@radix-ui/react-use-is-hydrated](https://www.npmjs.com/package/@radix-ui/react-use-is-hydrated) | 0.1.5 | MIT |
+| [@radix-ui/react-use-layout-effect](https://www.npmjs.com/package/@radix-ui/react-use-layout-effect) | 1.1.8 | MIT |
+| [@radix-ui/utils](https://www.npmjs.com/package/@radix-ui/utils) | 0.0.8 | MIT |
+| [class-variance-authority](https://www.npmjs.com/package/class-variance-authority) | 0.7.1 | Apache-2.0 |
+| [clsx](https://www.npmjs.com/package/clsx) | 2.1.1 | MIT |
+| [react-dom](https://www.npmjs.com/package/react-dom) | 19.3.1 | MIT |
+| [react](https://www.npmjs.com/package/react) | 19.3.1 | MIT |
+| [scheduler](https://www.npmjs.com/package/scheduler) | 0.28.0 | MIT |
+| [tailwind-merge](https://www.npmjs.com/package/tailwind-merge) | 3.7.3 | MIT |
+| [tailwindcss](https://www.npmjs.com/package/tailwindcss) | 4.3.5 | MIT |
+
+The button, tabs and text box come from [shadcn/ui](https://ui.shadcn.com) (MIT), with small changes. Building the panel also uses [Vite](https://vite.dev) (MIT) and [TypeScript](https://www.typescriptlang.org) (Apache-2.0), which are not part of the result.

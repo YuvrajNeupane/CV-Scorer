@@ -9,6 +9,7 @@ import re
 import urllib.parse
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from functools import lru_cache
 
 from server import config, processes
 from server.bullets import join_lines
@@ -58,7 +59,7 @@ def check(cv_text: str) -> list[Issue] | None:
     # The empty lines keep one bullet from being read as part of the next.
     text = "\n\n".join(lines)
     try:
-        matches = _ask(port, text, CHECK_SECONDS)
+        matches = _matches(port, text)
     except (OSError, ValueError) as error:
         logger.warning("The grammar check failed: %s", type(error).__name__)
         return None
@@ -153,6 +154,12 @@ def _command(port: int) -> processes.Command:
         ],
         config.LANGUAGETOOL_PATH,
     )
+
+
+@lru_cache(maxsize=4)
+def _matches(port: int, text: str) -> list[dict]:
+    """Check a text once, although the panel scores it for a role and for a job."""
+    return _ask(port, text, CHECK_SECONDS)
 
 
 def _ask(port: int, text: str, seconds: float) -> list[dict]:

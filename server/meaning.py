@@ -7,6 +7,7 @@ different words. Everything else still works if the model is not installed.
 import logging
 import os
 import re
+from functools import lru_cache
 from threading import Lock
 
 from server import config
@@ -63,13 +64,16 @@ def similarity(cv_text: str, work: str) -> float | None:
     cv_pieces, work_pieces = _pieces(cv_text), _pieces(work)
     if not cv_pieces or not work_pieces:
         return 0.0
-    cv_vectors, work_vectors = (
-        model.encode(pieces, normalize_embeddings=True, show_progress_bar=False)
-        for pieces in (cv_pieces, work_pieces)
-    )
+    cv_vectors, work_vectors = _encode(tuple(cv_pieces)), _encode(tuple(work_pieces))
     closest = (work_vectors @ cv_vectors.T).max(axis=1)
     average = round(float(closest.mean()), 3)
     return min(1.0, max(0.0, (average - UNRELATED) / (SAME_WORK - UNRELATED)))
+
+
+@lru_cache(maxsize=16)
+def _encode(pieces: tuple[str, ...]):
+    """Turn lines into numbers. A CV is compared with every profile, so keep the last few."""
+    return _load().encode(list(pieces), normalize_embeddings=True, show_progress_bar=False)
 
 
 def _pieces(text: str) -> list[str]:

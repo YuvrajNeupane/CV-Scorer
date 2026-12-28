@@ -8,7 +8,7 @@ from server.main import app
 from server.rewrite import find_problem, improve
 
 WEAK = "Responsible for making Power BI reports."
-GOOD = "Built Power BI reports for [team], reducing [task] by [add your number]."
+GOOD = "Built Power BI reports for [team], reducing [task] by [X%]."
 
 
 @pytest.fixture
@@ -16,7 +16,7 @@ def answers(monkeypatch):
     """Replace the language model with a list of answers, and record what it is asked."""
     waiting, asked = [], []
 
-    def fake(messages):
+    def fake(messages, seed):
         asked.append([message["content"] for message in messages])
         return waiting.pop(0)
 
@@ -38,7 +38,7 @@ def answers(monkeypatch):
         ("Cut costs by £1,200", "Cut costs by £1,200 through [task]"),
         ("Duties included booking meeting rooms", "Performed booking of rooms for meetings"),
         ("In charge of ordering supplies", "Ordered supplies using [tool]"),
-        ("Led a team of 6", "Led a team of 6, increasing [task] by [add your number]"),
+        ("Led a team of 6", "Led a team of 6, increasing [task] by [X%]"),
     ],
 )
 def test_honest_rewrites_are_accepted(old, new):
@@ -88,27 +88,132 @@ def test_better_version_is_returned_with_both_scores(answers):
     assert "[brackets]" in result.message
 
 
-def test_refused_answer_is_retried_with_the_reason(answers):
-    answers.next.extend(["Built 12 Power BI reports", GOOD])
+def test_best_of_three_candidates_is_shown(answers):
+    old = "Responsible for training 12 new starters"
+    best = "Trained 12 new starters, increasing [task] by [X%]"
+    answers.next.extend(["Supported training of 12 new starters", "Completed training", best])
 
-    assert improve(WEAK).new_text == GOOD
-    assert "The number 12 is not in the original" in answers.asked[1][-1]
+    result = improve(old)
+    assert (result.new_text, result.new_score) == (best, 9)
+    assert result.missing == ["Is 10 to 28 words long"]
 
 
-def test_it_gives_up_after_one_retry(answers):
-    answers.next.extend(["Built 12 Power BI reports", "Led Power BI reports", GOOD])
-    result = improve(WEAK)
+def test_it_stops_when_no_other_version_could_score_more(answers):
+    """Without a real number the most is 8, and the first of equal versions wins."""
+    answers.next.extend([LONG_GOOD, "never asked for"])
+    result = improve(LONG)
+
+    assert (result.new_text, result.new_score) == (LONG_GOOD, 8)
+    assert answers.next == ["never asked for"]
+
+
+LONG = (
+    "Having experience in developing web pages using HTML5, CSS3, TypeScript and Angular, "
+    "with responsive layouts for customer portals."
+)
+LONG_GOOD = (
+    "Developed web pages with responsive layouts for customer portals using HTML5, CSS3, "
+    "TypeScript and Angular, reducing [task] by [X%]."
+)
+
+
+@pytest.mark.parametrize(
+    ("old", "expected"),
+    [
+        (LONG, "Developed web pages using HTML5, CSS3, TypeScript and Angular"),
+        ("Hands-on experience with Spring Boot and Hibernate for secure banking services", "Applied Spring Boot"),
+        ("Experience managing Oracle and MySQL databases, including triggers and procedures", "Managed Oracle"),
+        ("Gained experience in continuous integration using Jenkins, Maven, Docker and Git", "Applied continuous"),
+        ("Good knowledge of Docker, Kubernetes and Jenkins for deployment", "Applied knowledge of Docker"),
+        ("Experience in writing complex SQL queries for monthly stock reports", "Wrote complex SQL"),
+        ("Experience in studying customer feedback for the weekly product meeting", "Studied customer"),
+    ],
+)
+def test_there_is_a_suggestion_even_if_every_answer_is_refused(answers, old, expected):
+    """Bullets in this style often ended with "No better version was found."."""
+    answers.next.extend(["Led 12 cloud projects at Contoso", old, ""])
+    result = improve(old)
+
+    assert result.new_text.startswith(expected)
+    assert result.new_text.rstrip(".").endswith("by [X%]")
+    assert result.new_score > result.old_score
+    assert find_problem(old, result.new_text) is None
+
+
+def test_a_version_below_8_is_shown_with_what_is_missing(answers):
+    answers.next.extend(["Supported writing unit tests using JUnit and Mockito"] * 3)
+    result = improve("Involved in writing unit tests using JUnit and Mockito")
+
+    assert result.new_text == "Supported writing unit tests using JUnit and Mockito, improving [task] by [X%]"
+    assert result.new_score == 6
+    assert result.missing == ["Starts with a strong action verb", "Contains a real number"]
+
+
+def test_invented_result_is_replaced_by_a_gap(answers):
+    answers.next.append("Built Power BI reports, improving customer satisfaction by 30%")
+    answers.next.extend(["Built Power BI reports for Contoso"] * 2)
+
+    assert improve(WEAK).new_text == "Built Power BI reports, improving [task] by [X%]."
+
+
+def test_real_result_is_never_dropped():
+    old = "Responsible for checking stock, reducing waste by 12%"
+    assert rewrite._make_safe(old, "Checked stock, reducing waste by 15%") is None
+
+
+def test_version_that_scores_lower_is_not_shown(answers):
+    answers.next.extend(["Handled training of 12 new starters, reducing complaints"] * 3)
+    result = improve("Trained 12 new starters, reducing complaints")
 
     assert (result.new_text, result.new_score) == (None, None)
-    assert result.message == "No better version was found."
-    assert answers.next == [GOOD]
+    assert "None of the suggestions was better" in result.message
+    assert result.missing == ["Is 10 to 28 words long"]
 
 
-def test_version_that_does_not_score_higher_is_not_shown(answers):
-    answers.next.extend(["Made Power BI reports"] * 2)
-    old = "Produced Power BI reports for the sales team"
+@pytest.mark.parametrize(
+    ("old", "expected"),
+    [
+        ("Experience in designing, building and testing web pages", "Designed, built and tested web pages"),
+        ("Experience in debugging and fixing defects", "Debugged and fixed defects"),
+        ("Responsible for planning rotas, including booking cover", "Planned rotas, including booking cover"),
+        ("Experience leading a team of 6", "Led a team of 6"),
+        ("Duties included filing, data entry and booking rooms", "Handled filing, data entry and booking rooms"),
+        # These cannot be reworded without breaking the grammar.
+        ("Experience in building pages and writing tests", "Experience in building pages and writing tests"),
+        ("Experience in accounting with Sage", "Experience in accounting with Sage"),
+        ("Sold tickets to visitors", "Sold tickets to visitors"),
+    ],
+)
+def test_rewording_by_rules(old, expected):
+    assert rewrite._by_rules(old) == expected
+    assert find_problem(old, expected) is None
 
-    assert improve(old).new_text is None
+
+def test_it_says_why_it_is_better(answers):
+    answers.next.append(LONG_GOOD)
+
+    assert improve(LONG).why == [
+        'Starts with a strong verb, "Developed"',
+        'Drops "Having experience in"',
+        "Adds a result for you to complete",
+    ]
+
+
+def test_later_failure_keeps_the_first_candidate(monkeypatch):
+    def fake(messages, seed):
+        if seed:
+            raise rewrite.Unavailable("no memory")
+        return GOOD
+
+    monkeypatch.setattr(rewrite, "_ask_model", fake)
+    assert improve(WEAK).new_text == GOOD
+
+
+@pytest.mark.parametrize(
+    "old", ["Good knowledge of Docker and Jenkins", "Familiar with Docker and Jenkins"]
+)
+def test_knowing_a_tool_does_not_become_using_it(old):
+    assert "only says the person knows it" in find_problem(old, "Applied Docker and Jenkins")
 
 
 def test_strong_bullet_is_left_alone(answers):
@@ -138,11 +243,31 @@ def client():
 
 def test_missing_model_gives_a_clear_message(client, monkeypatch, tmp_path):
     monkeypatch.setattr(config, "OLLAMA_DATA_PATH", tmp_path)
+    monkeypatch.setattr(rewrite.ollama, "status", lambda: "running")
     response = client.post("/rewrite", json={"bullet": WEAK})
 
     assert rewrite.status() == "not installed"
     assert response.status_code == 503
+    assert f"The language model {config.REWRITE_MODEL} is not downloaded" in response.json()["detail"]
     assert "download_ollama.py" in response.json()["detail"]
+
+
+def test_missing_ollama_gives_a_clear_message(client, monkeypatch):
+    monkeypatch.setattr(rewrite.ollama, "status", lambda: "not installed")
+    response = client.post("/rewrite", json={"bullet": WEAK})
+
+    assert response.status_code == 503
+    assert response.json()["detail"].startswith("Ollama is not installed.")
+
+
+def test_ollama_that_does_not_start_gives_a_clear_message(client, monkeypatch):
+    monkeypatch.setattr(rewrite, "status", lambda: "stopped")
+    monkeypatch.setattr(rewrite.ollama, "status", lambda: "stopped")
+    monkeypatch.setattr(rewrite.ollama, "start", lambda: None)
+    response = client.post("/rewrite", json={"bullet": WEAK})
+
+    assert response.status_code == 503
+    assert "did not start" in response.json()["detail"]
 
 
 def test_failure_does_not_log_the_bullet(monkeypatch, caplog):
@@ -150,6 +275,7 @@ def test_failure_does_not_log_the_bullet(monkeypatch, caplog):
         raise OSError(f"Problem near {json.loads(data)['messages']}")
 
     monkeypatch.setattr(rewrite, "status", lambda: "running")
+    monkeypatch.setattr(rewrite.ollama, "status", lambda: "running")
     monkeypatch.setattr(rewrite.ollama, "start", lambda: 1)
     monkeypatch.setattr(processes, "ask", fail)
     with pytest.raises(rewrite.Unavailable) as caught:

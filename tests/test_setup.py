@@ -291,7 +291,7 @@ def test_shared_folder_holds_nothing_private():
     folder = setup_word.MANIFEST.parent
 
     names = {path.name for path in folder.iterdir()} - {".gitkeep"}
-    assert names == {"icons", "index.html", "manifest.xml", "page.js"}
+    assert names == {"icons", "index.html", "manifest.xml"}
 
 
 # --- Starting --------------------------------------------------------------
@@ -321,10 +321,19 @@ def other_server(monkeypatch):
 
 
 def test_start_opens_a_server_that_is_running(other_server):
-    other_server.answer = json.dumps({"server": "running"}).encode()
+    other_server.answer = json.dumps({"server": "running", "version": start.config.VERSION}).encode()
     start.main()
 
     assert other_server.opened == [start.PANEL]
+
+
+@pytest.mark.parametrize("old", [{}, {"version": "1"}])
+def test_start_notices_a_server_from_before_an_update(other_server, old):
+    other_server.answer = json.dumps({"server": "running", **old}).encode()
+
+    with pytest.raises(SystemExit, match="old version is still running"):
+        start.main()
+    assert other_server.opened == []
 
 
 @pytest.mark.parametrize("reply", [b"<html>", b"[]", b"{}", b'{"server": "nginx"}'])

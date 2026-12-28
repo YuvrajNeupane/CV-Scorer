@@ -48,7 +48,9 @@ def find_private_details(text):
 
 
 def test_no_private_details():
-    found = {name: details for name, text in texts() if (details := find_private_details(text))}
+    # The licences of the libraries name their authors, and must stay as they are.
+    own = [(name, text) for name, text in texts() if not name.endswith("/licences.md")]
+    found = {name: details for name, text in own if (details := find_private_details(text))}
 
     assert found == {}
 

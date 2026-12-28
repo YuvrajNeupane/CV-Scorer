@@ -54,9 +54,20 @@ function readPage() {
   return { type: document.contentType, text };
 }
 
-/** Return what is in a tab as { text, warnings, isCv }. */
+/** Return the name of the file in a tab, or else the title of the page. */
+function nameOf(url, title) {
+  try {
+    const file = decodeURIComponent(new URL(url).pathname.split("/").pop());
+    if (/\.pdf$/i.test(file)) return file;
+  } catch {
+    // Not a normal address, so use the title.
+  }
+  return title ?? "";
+}
+
+/** Return what is in a tab as { name, text, warnings, isCv }. */
 async function readTab(tabId) {
-  const { url } = await chrome.tabs.get(tabId);
+  const { url, title } = await chrome.tabs.get(tabId);
   let cv;
   if (isLocalPdf(url)) {
     if (!(await chrome.extension.isAllowedFileSchemeAccess())) throw new Problem(FILE_ACCESS_OFF);
@@ -72,7 +83,7 @@ async function readTab(tabId) {
     cv = page.type === "application/pdf" ? await readPdf(url) : { text: page.text, warnings: null };
   }
   const { is_cv: isCv } = await send("/detect", JSON.stringify({ text: cv.text }));
-  return { text: cv.text, warnings: cv.warnings, isCv };
+  return { name: nameOf(url, title), text: cv.text, warnings: cv.warnings, isCv };
 }
 
 const NOT_READABLE =

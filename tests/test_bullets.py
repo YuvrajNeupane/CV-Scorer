@@ -46,6 +46,7 @@ def test_real_numbers_count(text):
         "Installed Windows 11 and Microsoft 365",
         "Joined in 2019",
         "Offered 24/7 cover",
+        "Applied Java 11 and Java 17 features",
         "Stored files in S3",
     ],
 )

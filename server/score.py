@@ -24,12 +24,18 @@ from server.extract import (
     ExtractError,
     extract,
 )
-from server.keywords import closest_profile, find_skills, profiles, read_job, share_found
+from server.details import Finding, Part, Reasons, grammar_reasons, make_parts, match_reasons
+from server.details import summary, writing_reasons
+from server.keywords import PREFERRED_WEIGHT, REQUIRED_WEIGHT, Keyword, Profile, find_skills
+from server.keywords import has_title, job_title, other_words, profiles, read_job, share_found
 
 # Below this many known skills, a job description says too little to rely on.
 FEWEST_SKILLS = 4
 # Nobody has every skill in a profile, so this share of it earns full marks.
 FULL_MARKS_SHARE = 0.6
+# Below this fit, in percent, a CV is probably about another field. CvPanel.tsx
+# uses the same number for "No clear role yet".
+CLEAR_FIT = 40
 
 # Points out of 100 for the ATS format.
 READABLE_POINTS = 40
@@ -38,6 +44,13 @@ LAYOUT_POINTS = 30
 _HEADING_GROUPS = [("Experience", "Projects"), ("Education", "Certifications"), ("Skills",)]
 _LAYOUT_COST = {COLUMNS: 15, TABLE: 10, TEXT_BOX: 10}
 _READING_COST = {NO_TEXT: 20, UNREADABLE_CHARACTERS: 20}
+_PROBLEMS = {
+    COLUMNS: "The CV has columns",
+    TABLE: "The CV has a table",
+    TEXT_BOX: "The CV has text boxes",
+    NO_TEXT: "Some pages have no readable text",
+    UNREADABLE_CHARACTERS: "Some characters cannot be read",
+}
 
 
 class ScoreError(Exception):
@@ -51,9 +64,21 @@ class Skill:
 
 
 @dataclass
+class Role:
+    id: str
+    name: str
+    fit: int  # percent
+
+
+@dataclass
 class Score:
-    total: int
+    total: int  # the points of all parts together
     label: str
+    parts: list[Part]
+    findings: list[Finding]  # the details that matter most
+    roles: list[Role]  # every profile, best first, or none with a job description
+    job_title: str | None
+    keywords: list[Keyword]  # what the CV and the job say in different words
     sub_scores: dict[str, int | None]
     profile: dict[str, str] | None
     profiles: list[dict[str, str]]  # all that can be chosen without a job description
@@ -87,12 +112,18 @@ def score(
     unavailable: list[dict[str, str]] = []
 
     profile = None
+    roles: list[Role] = []
+    title = None
+    keywords: list[Keyword] = []
     if job_description.strip():
         label = "Score against this job description"
+        title = job_title(job_description)
         job = read_job(job_description)
         wanted = {name: True for name in job.required} | {name: False for name in job.preferred}
         work = job.text
-        skills = share_found(wanted, found)
+        keywords = other_words(cv_text, work)
+        skills = share_found(wanted, found) if wanted else None
+        similar = meaning.similarity(cv_text, work)
         if len(wanted) < FEWEST_SKILLS:
             warnings.append(
                 _note(
@@ -103,21 +134,17 @@ def score(
             )
     else:
         label = "General score"
-        if profile_id:
-            profile, is_close = profiles()[profile_id], True
-        else:
-            profile, is_close = closest_profile(cv_text, found)
+        roles = _roles(cv_text, found)
+        profile = profiles()[profile_id or roles[0].id]
         wanted = dict(profile.skills)
-        work = "\n".join(profile.typical_work)
-        skills = min(1.0, share_found(wanted, found) / FULL_MARKS_SHARE)
+        skills, similar = _profile_match(profile, cv_text, found)
         warnings.append(
             _note(
                 "general_score",
                 "There is no job description, so this is less reliable than a score against a real job.",
             )
         )
-
-        if not is_close:
+        if not profile_id and roles[0].fit < CLEAR_FIT:
             warnings.append(
                 _note(
                     "no_close_profile",
@@ -126,7 +153,6 @@ def score(
                 )
             )
 
-    similar = meaning.similarity(cv_text, work)
     if similar is None:
         unavailable.append(
             _note(
@@ -164,19 +190,49 @@ def score(
             _note("layout_unknown", "The layout was not checked, because only text was given.")
         )
 
-    parts = {
-        "job_match": _job_match(skills if wanted else None, similar),
+    ats_reasons = _ats_reasons(cv_text, layout_warnings)
+    values = {
+        "job_match": _job_match(skills, similar),
         "writing": 100 * sum(b.score for b in bullets) / (MAX_SCORE * len(bullets)) if bullets else 0,
-        "ats_format": _ats_format(cv_text, layout_warnings),
+        "ats_format": _ats_format(ats_reasons),
         "grammar": None if issues is None else grammar.score(cv_text, issues),
     }
+    reasons = {
+        "job_match": match_reasons(
+            wanted,
+            found,
+            (REQUIRED_WEIGHT, PREFERRED_WEIGHT),
+            skills,
+            similar,
+            config.SKILLS_SHARE,
+            config.MEANING_SHARE,
+            is_job=profile is None,
+        ),
+        "writing": writing_reasons(bullets),
+        "ats_format": ats_reasons,
+        "grammar": grammar_reasons(values["grammar"] or 0, issues or []),
+    }
+    names = {
+        "job_match": "Role match" if profile else "Job match",
+        "writing": "Writing",
+        "ats_format": "ATS format",
+        "grammar": "Grammar",
+    }
+    parts = make_parts(
+        {names[part]: (values[part], weight, reasons[part]) for part, weight in config.WEIGHTS.items()}
+    )
     ordered = [
         Skill(name, required) for name, required in sorted(wanted.items(), key=lambda s: (not s[1], s[0]))
     ]
     return Score(
-        total=_total(parts),
+        total=sum(part.score for part in parts),
         label=label,
-        sub_scores={name: None if part is None else _round(part) for name, part in parts.items()},
+        parts=parts,
+        findings=summary(parts),
+        roles=roles,
+        job_title=title,
+        keywords=keywords,
+        sub_scores={name: None if value is None else _round(value) for name, value in values.items()},
         profile={"id": profile.id, "name": profile.name} if profile else None,
         profiles=[{"id": choice.id, "name": choice.name} for choice in profiles().values()],
         found_skills=[skill for skill in ordered if skill.name in found],
@@ -209,20 +265,57 @@ def _job_match(skills: float | None, similar: float | None) -> float | None:
     return None if share is None else 100 * share
 
 
-def _ats_format(cv_text: str, layout_warnings: list[str] | None) -> float:
+def _profile_match(
+    profile: Profile, cv_text: str, found: set[str]
+) -> tuple[float, float | None]:
+    """Return the share of skills and of meaning that match a profile."""
+    skills = min(1.0, share_found(profile.skills, found) / FULL_MARKS_SHARE)
+    return skills, meaning.similarity(cv_text, "\n".join(profile.typical_work))
+
+
+def _roles(cv_text: str, found: set[str]) -> list[Role]:
+    """Compare a CV with every profile, and put the best fit first."""
+    roles = []
+    for profile in profiles().values():
+        fit = _round(_job_match(*_profile_match(profile, cv_text, found)))
+        # A job title, and then the name, decides between equal fits.
+        order = (-fit, not has_title(profile, cv_text), profile.id)
+        roles.append((order, Role(profile.id, profile.name, fit)))
+    return [role for _, role in sorted(roles, key=lambda item: item[0])]
+
+
+def _ats_reasons(cv_text: str, layout_warnings: list[str] | None) -> Reasons:
+    """List what earns and loses points for the format."""
     present = set(headings(cv_text.splitlines()))
     codes = set(layout_warnings or [])
-    readable = max(0, READABLE_POINTS - sum(_READING_COST.get(code, 0) for code in codes))
-    earned = readable + sum(HEADING_POINTS for group in _HEADING_GROUPS if present & set(group))
-    possible = READABLE_POINTS + HEADING_POINTS * len(_HEADING_GROUPS)
+    reasons = Reasons()
+
+    def take(costs: dict[str, int], most: int, title: str, advice: str) -> None:
+        lost = {code: cost for code, cost in costs.items() if code in codes}
+        left = max(0, most - sum(lost.values()))
+        reasons.earn(title, left)
+        for code, cost in lost.items():
+            reasons.lose(_PROBLEMS[code], (most - left) * cost / sum(lost.values()), advice)
+
+    take(_READING_COST, READABLE_POINTS, "The text can be read", "Save the CV again from Word as a PDF.")
+    for group in _HEADING_GROUPS:
+        there = [name for name in group if name in present]
+        if there:
+            reasons.earn(f"{' and '.join(there)} heading{'s' if len(there) > 1 else ''} found", HEADING_POINTS)
+        else:
+            reasons.lose(
+                f"No {' or '.join(group)} heading",
+                HEADING_POINTS,
+                "ATS software looks for the usual names of sections.",
+            )
     if layout_warnings is not None:
-        earned += max(0, LAYOUT_POINTS - sum(_LAYOUT_COST.get(code, 0) for code in codes))
-        possible += LAYOUT_POINTS
-    return 100 * earned / possible
+        take(_LAYOUT_COST, LAYOUT_POINTS, "The layout is simple", "Some ATS software mixes up the order of the text.")
+    return reasons
 
 
-def _total(parts: dict[str, float | None]) -> int:
-    return _round(_weighted([(parts[name], weight) for name, weight in config.WEIGHTS.items()]) or 0)
+def _ats_format(reasons: Reasons) -> float:
+    earned, lost = (sum(share for _, share, _ in items) for items in (reasons.earned, reasons.lost))
+    return 100 * earned / (earned + lost)
 
 
 # --- Scoring a file by hand ------------------------------------------------

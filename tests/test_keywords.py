@@ -3,7 +3,9 @@ import json
 import pytest
 
 from server import keywords
-from server.keywords import closest_profile, find_skills, profiles, read_job, share_found
+from server.keywords import find_skills, has_title, job_title, other_words, profiles, read_job
+from server.keywords import share_found
+from server.score import CLEAR_FIT, score
 
 
 @pytest.mark.parametrize("text", ["Power BI", "PowerBI", "power-bi", "POWER BI", "Power\nBI"])
@@ -101,7 +103,81 @@ def test_new_field_needs_only_a_new_file(tmp_path, monkeypatch):
     keywords._load.cache_clear()
     try:
         text = "Gardener skilled in cutting back roses"
-        profile, is_close = closest_profile(text, find_skills(text))
-        assert (profile.name, is_close) == ("Gardener", True)
+        (role,) = score(text).roles
+        assert role.name == "Gardener" and role.fit >= CLEAR_FIT
+        assert has_title(profiles()["gardener"], text)
     finally:
         keywords._load.cache_clear()
+
+
+# --- The same thing in other words -----------------------------------------
+
+
+def words(cv, job):
+    return [(keyword.use, keyword.now) for keyword in other_words(cv, job)]
+
+
+@pytest.mark.parametrize(
+    ("cv", "job", "expected"),
+    [
+        ("Used Office 365", "Microsoft 365 is essential", [("Microsoft 365", "Office 365")]),
+        ("Built RESTful web services", "REST API design", [("REST API", "RESTful web services")]),
+        ("Azure AD", "Entra ID", [("Entra ID", "Azure AD")]),
+        ("fault   finding", "Troubleshooting", [("Troubleshooting", "fault finding")]),
+        ("Postgres", "PostgreSQL", [("PostgreSQL", "Postgres")]),
+    ],
+)
+def test_same_thing_in_other_words(cv, job, expected):
+    assert words(cv, job) == expected
+
+
+@pytest.mark.parametrize(
+    ("cv", "job"),
+    [
+        ("Zendesk", "ServiceNow"),
+        ("Zendesk", "ticketing system"),
+        ("ticketing system", "ServiceNow"),
+        ("Maven", "Gradle"),
+        ("Sage", "Xero"),
+        ("Java 8", "Java 17"),
+        ("Hyper-V", "VMware"),
+        ("within budget", "budget management"),
+        ("driving licence", "full UK driving licence"),
+    ],
+)
+def test_similar_things_are_never_swapped(cv, job):
+    assert words(cv, job) == []
+
+
+@pytest.mark.parametrize(("cv", "job"), [("PowerBI", "Power-BI"), ("dashboard", "Dashboards"), ("Excel", "Microsoft Excel")])
+def test_spelling_alone_is_not_another_word(cv, job):
+    assert words(cv, job) == []
+
+
+def test_keywords_never_name_a_skill_that_the_cv_lacks():
+    """Try every name of every skill in a job against every name in a CV."""
+    skills = keywords._equal_names()
+    equal = [{keywords._simplify(name) for name in group} for groups in skills.values() for group in groups]
+    for groups in skills.values():
+        names = [name for group in groups for name in group]
+        for cv in names:
+            for job in names:
+                for use, now in words(cv, job):
+                    assert use.lower() in job.lower() and now.lower() in cv.lower()
+                    pair = {keywords._simplify(use), keywords._simplify(now)}
+                    assert any(pair <= group for group in equal), (cv, job, use, now)
+
+
+@pytest.mark.parametrize(
+    ("description", "title"),
+    [
+        ("Data Analyst\nRequirements\nSQL", "Data Analyst"),
+        ("Job title: Customer Experience Manager", "Customer Experience Manager"),
+        ("Requirements\nSQL", "this job"),
+        ("We are looking for someone who can write SQL every day.", "this job"),
+        ("• SQL", "this job"),
+        ("", "this job"),
+    ],
+)
+def test_job_title(description, title):
+    assert job_title(description) == title

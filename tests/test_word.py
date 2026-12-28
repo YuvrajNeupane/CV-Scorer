@@ -1,5 +1,7 @@
 import base64
 import re
+import shutil
+import subprocess
 import xml.etree.ElementTree as ElementTree
 import zipfile
 from io import BytesIO
@@ -10,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from make_files import add_content_control, add_text_box, save_docx, simple_docx
-from scripts.copy_panel import OFFICE_JS
+from scripts.build_panel import OFFICE_JS
 from server import config
 from server.extract import ExtractError, extract
 from server.main import app
@@ -120,7 +122,7 @@ def test_page_is_served_with_everything_it_needs(client):
     page = client.get("/word/index.html").text
     files = re.findall(r'(?:src|href)="([^"]+)"', page)
 
-    assert OFFICE_JS in files and "page.js" in files
+    assert files == ["data:,", "../panel/panel.css", OFFICE_JS, "../panel/panel.js"]
     for file in files:
         if file not in ("data:,", OFFICE_JS):
             assert client.get(f"/word/{file}").status_code == 200, file
@@ -132,14 +134,28 @@ def test_page_can_only_send_data_to_this_server(client):
 
     assert "default-src 'none'" in policy and "connect-src 'self';" in policy
     assert "form-action 'none'" in policy
-    others = set(re.findall(r"https?://[^\s\";]+", page + (ADDIN / "page.js").read_text("utf-8")))
+    others = set(re.findall(r"https?://[^\s\";]+", page))
     assert others == {OFFICE_JS, OFFICE_JS.removesuffix("office.js")}
 
 
-def test_page_has_no_box_for_the_cv(client):
-    page = client.get("/word/index.html").text
+def test_changes_are_noticed_without_events_from_word():
+    """The score never changed when Word sent no event for an edit."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is not installed")
+    result = subprocess.run(
+        [node, "--test", str(Path(__file__).parent / "watch_text.test.mjs")],
+        capture_output=True, text=True, encoding="utf-8", timeout=60,
+    )  # fmt: skip
+    assert result.returncode == 0, result.stdout + result.stderr
 
-    assert 'id="cv"' not in page and 'id="job"' in page
+
+def test_every_read_and_every_look_asks_word_again():
+    source = (ADDIN.parent / "panel-src/src/hosts/word.ts").read_text(encoding="utf-8")
+    read, look = source.split("watch(changed, trouble)")
+
+    assert "body.getOoxml()" in read and "bodyText(context)" in look
+    assert "onParagraph" not in source
 
 
 def test_manifest_points_to_this_server():
