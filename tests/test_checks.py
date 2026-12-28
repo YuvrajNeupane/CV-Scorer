@@ -52,7 +52,7 @@ def test_problem_is_found(old, new, name, words):
     if words is None:
         assert result.message.startswith("1 job date found")
     else:
-        assert result.status == "improve" and words in result.message
+        assert result.status == "improve" and words in " ".join([result.message, *result.items])
 
 
 def test_missing_job_dates_are_found():
@@ -81,7 +81,12 @@ def test_long_cv_is_reported():
 def test_same_openings_are_reported():
     bullets = "".join(f"• Having experience of tool number {n}\n" for n in range(4))
 
-    assert "“Having” (4 times)" in check(cv().replace("• Built", f"{bullets}• Built"), "Bullet openings").message
+    result = check(cv().replace("• Built", f"{bullets}• Built", 1), "Bullet openings")
+
+    assert "“Having” (4 times)" in result.message
+    assert result.items == [f"“Having”: bullets {result.bullets[0] + 1} to {result.bullets[-1] + 1}"]
+    assert len(result.bullets) == 4
+    assert result.where == result.items[0].split(": ")[1].capitalize()
 
 
 def test_ai_wording_lists_phrases_but_never_accuses():
@@ -89,7 +94,8 @@ def test_ai_wording_lists_phrases_but_never_accuses():
     result = check(text, "AI-sounding wording")
 
     assert result.status == "improve"
-    assert "leveraging, robust, cutting-edge, seamless" in result.message
+    assert result.items == ["“leveraging”", "“robust”", "“cutting-edge”", "“seamless”"]
+    assert result.bullets == []
     assert "people use them too" in result.message
     assert check(cv(), "AI-sounding wording").status == "good"
 

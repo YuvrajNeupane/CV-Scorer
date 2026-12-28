@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { GoToBullets, Items, type Problem } from "@/CvPanel"
 import { FilePicker } from "@/FilePicker"
 import { readFile, type Cv, type Note, type Result } from "@/server"
 
@@ -110,26 +111,29 @@ function Section({ title, count, note, children }: { title: string; count: strin
   )
 }
 
+// Plain words, because a coloured label looked like a button.
 const marks = {
-  good: ["Good", "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-100"],
-  improve: ["Improve", "bg-yellow-100 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-100"],
-  unknown: ["Not checked", "bg-foreground/10"],
+  good: ["Good", "text-green-700 dark:text-green-400"],
+  improve: ["Needs work", "text-yellow-700 dark:text-yellow-400"],
+  unknown: ["Not checked", "text-muted-foreground"],
 }
 
 /** Advice that is not part of the score. */
-export function CvExtra({ result, layout }: { result: Result; layout: Note[] | null }) {
+export function CvExtra({ result, layout, onJump }: { result: Result; layout: Note[] | null; onJump: (p: Problem) => void }) {
   const { checks, grammar_issues: issues } = result
   const toImprove = checks.filter((check) => check.status === "improve").length
   return (
     <>
       <Section title="Full CV check" count={toImprove ? `${toImprove} to improve` : "All good"} note="This is advice. It does not change the score.">
-        {checks.map(({ name, status, message }) => (
-          <li key={name} className="py-2.5">
+        {checks.map(({ name, status, message, items, ...problem }) => (
+          <li key={name} className={`relative -mx-4 space-y-1 px-4 py-2.5 last:rounded-b-xl ${problem.bullets.length ? "hover:bg-muted" : ""}`}>
             <span className="flex items-center justify-between gap-3">
               <b className="font-semibold">{name}</b>
-              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${marks[status][1]}`}>{marks[status][0]}</span>
+              <span className={`shrink-0 text-xs font-semibold ${marks[status][1]}`}>{marks[status][0]}</span>
             </span>
-            <span className="mt-0.5 block text-muted-foreground">{message}</span>
+            <span className="block text-muted-foreground">{message}</span>
+            <Items list={items} />
+            {problem.bullets.length > 0 && <GoToBullets problem={problem} onJump={onJump} />}
           </li>
         ))}
       </Section>

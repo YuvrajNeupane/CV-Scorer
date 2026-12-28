@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import RedirectResponse
 from starlette.staticfiles import StaticFiles
 
-from server import config, grammar, meaning, rewrite
+from server import config, grammar, meaning, openings, rewrite
 from server.detect import Detection, detect
 from server.extract import Extraction, ExtractError, extract
 from server.job_link import Job, LinkError, read_job_link
@@ -105,6 +105,7 @@ class ScoreInput(BaseModel):
     job_description: str = Field("", max_length=config.MAX_SCORE_CHARACTERS)
     profile: str | None = None
     layout_warnings: list[str] | None = None
+    layout_messages: dict[str, str] | None = None
 
 
 @app.post("/detect")
@@ -118,12 +119,18 @@ async def detect_cv(request: Request) -> Detection:
 async def score_cv(request: Request) -> Score:
     """Score a CV against a job description, or against a profile without one.
 
-    The layout warnings are the codes returned by /extract.
+    The layout warnings are the codes returned by /extract, and the layout
+    messages are its messages by code.
     """
     sent = await _read_json(request, ScoreInput)
     try:
         return await run_in_threadpool(
-            score, sent.cv_text, sent.job_description, sent.profile, sent.layout_warnings
+            score,
+            sent.cv_text,
+            sent.job_description,
+            sent.profile,
+            sent.layout_warnings,
+            sent.layout_messages,
         )
     except ScoreError as error:
         raise HTTPException(422, str(error)) from None
@@ -142,6 +149,18 @@ async def rewrite_bullet(request: Request) -> rewrite.Rewrite:
         return await run_in_threadpool(rewrite.improve, sent.bullet, sent.job_description)
     except rewrite.Unavailable as error:
         raise HTTPException(503, str(error)) from None
+
+
+class VerbsInput(BaseModel):
+    bullets: list[str] = Field(max_length=config.MAX_BULLETS)  # all of them, to avoid verbs already used
+    numbers: list[int] = Field(max_length=config.MAX_BULLETS)  # those to offer verbs for, from 0
+
+
+@app.post("/verbs")
+async def other_verbs(request: Request) -> list[openings.Choice]:
+    """Offer other verbs for the start of some bullets. This needs no language model."""
+    sent = await _read_json(request, VerbsInput)
+    return await run_in_threadpool(openings.suggest, sent.bullets, sent.numbers)
 
 
 class JobLinkInput(BaseModel):

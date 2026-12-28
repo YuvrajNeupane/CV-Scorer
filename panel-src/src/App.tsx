@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { describeChanges, type Snapshot } from "@/changes"
 import { CvPanel, type Bullet, type Job, type Match } from "@/CvPanel"
 import { CvExtra, Done, Notes, Notice, Start } from "@/Extras"
 import { host } from "@/hosts"
-import { checkHealth, checkVersion, readFile, sendJson, type Cv, type Result, type Rewrite } from "@/server"
+import { checkHealth, checkVersion, readFile, sendJson, type Choice, type Cv, type Result, type Rewrite } from "@/server"
 
 /** What the scores on the screen are about. */
 type Input = { cv: Cv; role: string | null; job: string }
@@ -22,6 +23,8 @@ const needs: Record<string, string> = {
 
 const listNeeds = (names: string[]) => names.map((name) => needs[name] ?? name).join(", ")
 
+const snapshot = ({ general, match }: Scores): Snapshot => ({ total: general.total, match: match && match.total, bullets: general.bullets })
+
 const messageOf = (error: unknown) => (error as Error).message
 
 /** Ask only for what changed. The second score is quick, because the server remembers the CV. */
@@ -31,6 +34,7 @@ async function getScores(want: Input, old: Scores | null): Promise<Scores> {
     sendJson<Result>("/score", {
       cv_text: want.cv.text,
       layout_warnings: want.cv.warnings && want.cv.warnings.map((warning) => warning.code),
+      layout_messages: want.cv.warnings && Object.fromEntries(want.cv.warnings.map(({ code, message }) => [code, message])),
       ...more,
     })
   const sameCv = old?.cv === want.cv
@@ -46,14 +50,16 @@ export function App() {
   const [busy, setBusy] = useState("")
   const [error, setError] = useState("")
   const [done, setDone] = useState("") // what Replace says afterwards
+  const [update, setUpdate] = useState("") // what the last change in Word did to the score
   const [health, setHealth] = useState("")
   const [trouble, setTrouble] = useState("") // why changes in Word are not seen
   const [better, setBetter] = useState<Record<string, Better>>({})
   const [session, setSession] = useState(0) // a new one empties every box
+  const [refreshes, setRefreshes] = useState(0)
 
   const input = useRef<Input | null>(null) // what was asked for last
   const shown = useRef<Scores | null>(null)
-  const job = useRef("") // kept when another CV opens, until Reset
+  const job = useRef("") // kept when another CV opens
   const turn = useRef(0) // so that a late answer never replaces a newer one
   const submitted = useRef(false) // the user pressed Score my CV
   const isOwn = useRef(false) // the user pasted, typed or chose this CV
@@ -89,6 +95,7 @@ export function App() {
     turn.current++
     show(null)
     setDraft(cv)
+    setUpdate("")
     setBusy("")
     setError(problem)
     setSession((n) => n + 1)
@@ -112,7 +119,7 @@ export function App() {
       const { isCv, ...cv } = await host.read()
       if (mine !== turn.current || (!asked && isOwn.current)) return
       const old = input.current?.cv
-      const role = host.kind === "word" ? (input.current?.role ?? null) : null // still the same CV
+      const role = host.kind === "word" || old?.text === cv.text ? (input.current?.role ?? null) : null // still the same CV
       if (!asked && old && old.text === cv.text && JSON.stringify(old.warnings) === JSON.stringify(cv.warnings)) {
         // Nothing new, but this turn may have stopped an earlier score.
         setError("")
@@ -122,12 +129,20 @@ export function App() {
       }
       isOwn.current = false
       if (!isReplaced) setDone("")
-      if (isCv) await scoreCv(cv, role)
-      else goToStart(cv, "This does not look like a CV. Check the text, then select Score my CV.")
+      if (isCv) {
+        const before = shown.current
+        await scoreCv(cv, role)
+        const after = shown.current
+        // Say when and what, because a small change may leave the score the same.
+        if (host.kind === "word" && before && after?.cv === cv) {
+          const time = new Date().toLocaleTimeString("en-GB")
+          setUpdate(before.cv.text === cv.text ? `Read again at ${time}. The text has not changed.` : `Updated at ${time}. ${describeChanges(snapshot(before), snapshot(after))}`)
+        }
+      } else goToStart(cv, "This does not look like a CV. Check the text, then select Score my CV.")
     } catch (problem) {
       if (mine !== turn.current) return
       if (asked) isOwn.current = false
-      if (!asked && host.kind === "word" && shown.current) {
+      if (host.kind === "word" && shown.current) {
         // Word is often busy for a moment. It is still the same CV, so keep its score.
         setBusy("")
         setError(messageOf(problem))
@@ -157,18 +172,18 @@ export function App() {
       stopped = true
       clearTimeout(timer)
     }
-  }, [session, error])
+  }, [session, refreshes, error])
 
-  function reset() {
-    input.current = null
-    job.current = ""
-    isOwn.current = false
-    writing.current = new Map()
-    setBetter({})
-    setDone("")
-    goToStart(null)
-    window.scrollTo(0, 0)
-    open(true)
+  /** Read and score everything again, but keep the role, the job and the suggestions. */
+  async function refresh() {
+    setRefreshes((n) => n + 1)
+    const old = shown.current
+    if (host.read && !(old && isOwn.current)) return open(true)
+    try {
+      await score({ ...input.current!, cv: { ...old!.cv } }) // a new object, so that nothing is remembered
+    } catch (problem) {
+      setError(messageOf(problem))
+    }
   }
 
   async function onRole(name: string) {
@@ -205,12 +220,10 @@ export function App() {
     const sent = { bullet: bullet.text, job_description: scores!.job }
     const answers = writing.current
     const write = async () => {
-      if (answers !== writing.current) return "" // the panel was reset
       const { new_text: text, new_score: score, message, why, missing } = await sendJson<Rewrite>("/rewrite", sent)
       const needed = missing.length ? `Still missing: ${listNeeds(missing)}.` : ""
       if (text === null || score === null) return `${message} ${needed}`.trim()
-      // After a reset there is a new map, so a late answer does not come back.
-      if (answers === writing.current) setBetter((old) => ({ ...old, [key]: { text, score, why, missing: needed } }))
+      setBetter((old) => ({ ...old, [key]: { text, score, why, missing: needed } }))
       return ""
     }
     let answer = answers.get(key)
@@ -223,6 +236,13 @@ export function App() {
     return answer
   }
 
+  /** Other first verbs. They come from a list, so this is quick and works without Ollama. */
+  async function onOpenings(wanted: Bullet[]) {
+    const sent = { bullets: bullets.map((bullet) => bullet.text), numbers: wanted.map((bullet) => bullet.number - 1) }
+    const choices = await sendJson<Choice[]>("/verbs", sent)
+    return Object.fromEntries(choices.map(({ bullet, verbs }) => [bullet + 1, verbs]))
+  }
+
   async function onReplace(bullet: Bullet, text: string) {
     setDone(await host.replace!(bullet.text, text))
     await open(false, true)
@@ -231,12 +251,12 @@ export function App() {
   // The same line keeps the same id, so that a card stays as it is when the CV is scored again.
   const bullets = useMemo(() => {
     const seen = new Map<string, number>()
-    return (scores?.general.bullets ?? []).map(({ text, score, checks }): Bullet => {
+    return (scores?.general.bullets ?? []).map(({ text, score, checks }, i): Bullet => {
       const nth = seen.get(text) ?? 0
       seen.set(text, nth + 1)
       const lost = checks.filter((check) => check.points < check.out_of).map(({ name }) => name)
       const suggestion = better[JSON.stringify([text, scores?.job])]
-      return { id: String(nth), text, score, suggestion, reasons: lost.length ? `Needs ${listNeeds(lost)}.` : undefined }
+      return { id: String(nth), number: i + 1, text, score, suggestion, reasons: lost.length ? `Needs ${listNeeds(lost)}.` : undefined }
     })
   }, [scores, better])
 
@@ -248,7 +268,13 @@ export function App() {
 
   // An error about the server already says what the health check would.
   const notReady = error === health || error.startsWith("The local server") ? "" : health
-  const resetButton = <Button variant="outline" size="sm" onClick={reset}>Reset</Button>
+  const refreshButton = (
+    <Button variant="ghost" size="icon-sm" onClick={refresh} aria-label="Read the CV and score it again" title="Read the CV and score it again">
+      <svg aria-hidden viewBox="0 0 24 24" className={busy ? "animate-spin motion-reduce:animate-none" : ""} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" />
+      </svg>
+    </Button>
+  )
   if (!scores) {
     return (
       <Start
@@ -260,7 +286,7 @@ export function App() {
           if (cv) scoreCv(cv)
           else open(true)
         }}
-        actions={resetButton}
+        actions={host.read && refreshButton}
       />
     )
   }
@@ -278,15 +304,16 @@ export function App() {
       fileName={busy || cv.name || "Your CV"}
       roles={general.roles} role={general.profile!.name} cvScore={general} match={matched} bullets={bullets}
       host={host.kind === "word" ? "word" : "chrome"}
-      onRole={onRole} onMatch={onMatch} onImprove={onImprove} onReplace={onReplace}
+      onRole={onRole} onMatch={onMatch} onImprove={onImprove} onOpenings={onOpenings} onReplace={onReplace}
       onFile={async (file) => (await readFile(file)).text}
-      notice={<><Notice messages={[notReady, trouble]} /><Notice messages={[error]} isError /><Done message={done} onClose={() => setDone("")} /></>}
-      cvExtra={<CvExtra result={general} layout={cv.warnings} />}
+      notice={<><Notice messages={[notReady, trouble, update]} /><Notice messages={[error]} isError /><Done message={done} onClose={() => setDone("")} /></>}
+      checks={general.checks}
+      cvExtra={(onJump) => <CvExtra result={general} layout={cv.warnings} onJump={onJump} />}
       jobExtra={match && <Notes notes={match.warnings.filter((note) => note.code !== "layout_unknown")} />}
       actions={
         <>
           {host.kind !== "word" && <Button variant="outline" size="sm" onClick={() => { isOwn.current = true; goToStart(cv) }}>Change CV</Button>}
-          {resetButton}
+          {refreshButton}
         </>
       }
     />

@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from server import config
-from server.extract import ExtractError, extract
 
 MAX_HEADINGS = 4
 MAX_POINTS = 10
@@ -183,6 +182,9 @@ def _job_titles_near(lines: list[str], joined: str, ranges: list[re.Match]) -> l
 
 
 def _main() -> int:
+    # Only this part reads files, and extract.py needs this module.
+    from server.extract import ExtractError, extract
+
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if len(sys.argv) != 2:
         print("Usage: python -m server.detect <a PDF, DOCX or TXT file>")

@@ -181,3 +181,21 @@ def test_keywords_never_name_a_skill_that_the_cv_lacks():
 )
 def test_job_title(description, title):
     assert job_title(description) == title
+
+
+def test_job_asks_leaves_out_everything_about_the_employer():
+    description = """Lead Developer, Exampleton
+Northwind Example Ltd
+We are a friendly company with a long history.
+Responsibilities:
+Build weekly reports for managers. Our office is by the sea.
+- Check monthly data with the finance team
+You will answer questions from customers.
+Experience with SQL and Excel
+"""
+    assert keywords.job_asks(description) == [
+        "Build weekly reports for managers.",
+        "- Check monthly data with the finance team",
+        "You will answer questions from customers.",
+        "Experience with SQL and Excel",
+    ]

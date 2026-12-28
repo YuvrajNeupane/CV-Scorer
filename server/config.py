@@ -28,7 +28,7 @@ ALLOWED_ORIGINS = [
 # Raise this here and in panel-src/src/server.ts when the panel needs something
 # new from the server. A server that was left open during an update then gives a
 # clear message instead of answers that the panel cannot read.
-VERSION = "3"
+VERSION = "5"
 
 # The web page where a CV can be uploaded and scored.
 PANEL_PATH = Path(__file__).resolve().parent.parent / "panel"
@@ -48,6 +48,9 @@ MAX_LINK_CHARACTERS = 2_000
 
 # The longest bullet to rewrite.
 MAX_BULLET_CHARACTERS = 1_000
+
+# The most bullets to offer other verbs for.
+MAX_BULLETS = 300
 
 # A document is a CV if it has at least this many points and standard headings.
 # At 6 points, some job adverts and company profiles were accepted too.

@@ -7,6 +7,8 @@ from fastapi.testclient import TestClient
 from make_files import simple_pdf
 from scripts.build_panel import built_stamp, source_stamp
 from server import config, rewrite
+from server.checks import SAME_OPENING, Check
+from server.details import _WRITING, Finding
 from server.main import app
 
 LOCAL_URL = f"http://{config.HOST}:{config.PORT}"
@@ -143,3 +145,48 @@ def test_only_panel_files_are_served(client):
 def test_panel_and_server_have_the_same_version():
     """Otherwise the panel asks everyone to restart the server, again and again."""
     assert re.findall(r'const VERSION = "(\d+)"', sources()["server.ts"]) == [config.VERSION]
+
+
+def test_refresh_keeps_the_job_the_role_and_the_suggestions():
+    """It replaced a Reset button, which threw all of them away."""
+    app_source = sources()["App.tsx"]
+    refresh = app_source[app_source.index("async function refresh") : app_source.index("async function onRole")]
+
+    assert "Reset" not in "".join(sources().values())
+    assert not re.search(r"goToStart|setBetter|job\.current|role", refresh)
+    assert 'aria-label="Read the CV and score it again"' in app_source
+
+
+def test_panel_knows_every_field_of_a_finding():
+    fields = re.search(r"export type Finding = {(.*?)\n}", sources()["CvPanel.tsx"], re.S)[1]
+
+    assert set(re.findall(r"^  (\w+)\??:", fields, re.M)) == set(Finding.__dataclass_fields__)
+    # A check has the fields that name bullets too.
+    assert {"items", "bullets", "where", "problem"} <= set(Check.__dataclass_fields__)
+
+
+def test_other_verbs_are_offered_for_the_problems_that_the_server_names():
+    listed = re.search(r"OPENING_PROBLEMS = \[(.*?)\]", sources()["CvPanel.tsx"])[1]
+
+    assert re.findall(r'"([^"]+)"', listed)[0] == SAME_OPENING
+    assert re.findall(r'"([^"]+)"', listed)[1] in str(_WRITING)
+
+
+def test_only_a_real_button_says_improve():
+    """In the full CV check, "Improve" was a label that looked like a button and did nothing."""
+    extras = sources()["Extras.tsx"]
+
+    assert '"Improve"' not in extras
+    assert "problem.bullets.length > 0 && <GoToBullets" in extras
+    button = sources()["CvPanel.tsx"].split("export function GoToBullets")[1].split("\n}\n")[0]
+    assert "<Button" in button and "onClick={() => onJump(problem)}" in button
+
+
+def test_score_route_passes_on_what_is_known_about_the_layout(client):
+    cv = (FIXTURES / "cvs" / "it_support.txt").read_text(encoding="utf-8")
+    page = "There is a table on page 2."
+    sent = {"cv_text": cv, "layout_warnings": ["table"], "layout_messages": {"table": page}}
+
+    parts = client.post("/score", json=sent).json()["parts"]
+
+    assert page in [item["reason"] for part in parts for item in part["details"]]

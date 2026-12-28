@@ -150,12 +150,81 @@ def test_changes_are_noticed_without_events_from_word():
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_a_change_in_the_text_is_described():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is not installed")
+    result = subprocess.run(
+        [node, "--test", str(Path(__file__).parent / "changes.test.mjs")],
+        capture_output=True, text=True, encoding="utf-8", timeout=60,
+    )  # fmt: skip
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+WORK = [
+    "Helped with moving laptops to Windows 11",
+    "Supported users with printers and passwords",
+    "Resolved 30 tickets a week in ServiceNow, so that staff could keep working",
+]
+BETTER = "Moved 60 laptops to Windows 11 for the sales team, so that everyone kept working"
+
+
+def open_cv(work, marked=None):
+    """A CV that is open in Word. Lines that are not in "marked" have no bullet."""
+    document = docx.Document()
+    for line in ("Robin Placeholder", "robin@example.com | 07700 900123", "Experience",
+                 "IT Support Technician, Northwind Example Ltd", "Jul 2019 – Present"):  # fmt: skip
+        document.add_paragraph(line)
+    for line in work:
+        document.add_paragraph(line, style="List Bullet" if marked is None or line in marked else None)
+    for line in ("Education", "BSc Computing, University of Exampleton", "Skills", "Windows 11, ServiceNow"):
+        document.add_paragraph(line)
+    return as_open_document(save_docx(document))
+
+
+def scored(client, xml):
+    read = client.post("/extract", content=xml).json()
+    return client.post("/score", json={"cv_text": read["text"], "layout_warnings": []}).json()
+
+
+def test_editing_a_bullet_in_word_moves_the_score(client):
+    before = scored(client, open_cv(WORK))
+    after = scored(client, open_cv([BETTER, *WORK[1:]]))
+
+    assert [bullet["text"] for bullet in before["bullets"]] == WORK
+    assert after["bullets"][0]["text"] == BETTER
+    assert after["bullets"][0]["score"] > before["bullets"][0]["score"]
+    assert after["bullets"][1:] == before["bullets"][1:]
+    assert after["total"] > before["total"]
+    assert scored(client, open_cv(WORK)) == before  # undone
+
+
+@pytest.mark.parametrize("place", [0, 1, 2, 3])
+def test_a_pasted_line_is_a_bullet_of_its_own(client, place):
+    """Pasting into Word often loses the bullet mark. The line was ignored or joined to another."""
+    work = [*WORK[:place], BETTER, *WORK[place:]]
+    result = scored(client, open_cv(work, marked=WORK))
+
+    texts = [bullet["text"] for bullet in result["bullets"]]
+    assert set(WORK) <= set(texts), "the other bullets stay as they are"
+    if place:
+        assert texts == work
+
+
+def test_what_follows_a_list_is_not_part_of_its_last_bullet():
+    text = extract(open_cv(WORK)).text
+
+    assert f"• {WORK[-1]}\n\nEducation\n" in text
+
+
 def test_every_read_and_every_look_asks_word_again():
     source = (ADDIN.parent / "panel-src/src/hosts/word.ts").read_text(encoding="utf-8")
     read, look = source.split("watch(changed, trouble)")
 
     assert "body.getOoxml()" in read and "bodyText(context)" in look
     assert "onParagraph" not in source
+    # A read that failed is forgotten, so that the next look tries again.
+    assert len(re.findall(r"catch.*?{\s+known = null\b", read)) == read.count("catch {") + read.count("catch (") == 2
 
 
 def test_manifest_points_to_this_server():

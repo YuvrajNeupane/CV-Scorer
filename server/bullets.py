@@ -41,7 +41,8 @@ class Bullet:
 
 def find_bullets(cv_text: str) -> list[str]:
     """Return the bullets about work, joining those split over several lines."""
-    lines = [line.strip() for line in cv_text.splitlines() if line.strip()]
+    # An empty line ends a bullet. extract() leaves one where Word starts a new paragraph.
+    lines = [line.strip() for line in cv_text.splitlines()]
     marked = [line for line in lines if _BULLET.match(line)]
     width = max(map(len, marked), default=0)
 
@@ -49,7 +50,11 @@ def find_bullets(cv_text: str) -> list[str]:
     unmarked: list[str] = []  # used only when the CV has no bullets at all
     section = None
     previous = None  # the last line of the bullet being read
-    for line, following in zip(lines, [*lines[1:], ""]):
+    for i, line in enumerate(lines):
+        if not line:
+            previous = None
+            continue
+        following = next(filter(None, lines[i + 1 :]), "")
         name = _section(line)
         if name:
             section, previous = name, None
@@ -72,11 +77,14 @@ def find_bullets(cv_text: str) -> list[str]:
 
 def join_lines(cv_text: str) -> list[str]:
     """Return the lines of a CV, joining sentences that a PDF split up."""
-    lines = [line.strip() for line in cv_text.splitlines() if line.strip()]
+    lines = [line.strip() for line in cv_text.splitlines()]
     width = max(map(len, lines), default=0)
     joined: list[str] = []
     previous = None  # the last line, if it could carry on
     for line in lines:
+        if not line:
+            previous = None
+            continue
         if previous and not _BULLET.match(line) and not _section(line) and _continues(previous, line, width):
             joined[-1] += f" {line}"
         else:
@@ -106,6 +114,20 @@ def _continues(previous: str, line: str, width: int) -> bool:
         return False
     # The first word would not have fitted on the line before.
     return len(previous) + 1 + len(line.split()[0]) >= 0.9 * width and width >= 50
+
+
+def looks_like_bullet(line: str, following: str) -> bool:
+    """Tell whether a line after a bullet is one too, although it lost its mark when it was pasted."""
+    words = _words(line)
+    if len(words) < 4 or "|" in line or _section(line):
+        return False
+    if DATE_RANGE.search(line) or DATE_RANGE.search(following):
+        return False  # a job title or an employer
+    first = words[0].lower()
+    if first.endswith("ing") and words[1][0].isupper():
+        return False  # "Managing Director"
+    is_done = first.endswith(("ed", "ing")) or first in _IRREGULAR or first in ("dealt", "gave", "took", "made", "kept")
+    return line[0].isupper() and bool(is_done or _WEAK.match(line))
 
 
 def _is_sentence(line: str) -> bool:
@@ -188,9 +210,25 @@ _SMALL_WORDS = set(
 )
 
 
+def _words(text: str) -> list[str]:
+    return re.findall(r"[^\W_][\w'’&/+#.-]*", _PLACEHOLDER.sub(" x ", text))
+
+
+def count_words(text: str) -> int:
+    return len(_words(text))
+
+
+def first_word(text: str) -> str:
+    return next(iter(_words(text)), "")
+
+
+def weak_phrases(text: str) -> list[str]:
+    return [match[0].lower() for match in _WEAK.finditer(text)]
+
+
 def score_bullet(text: str) -> Bullet:
     text = _BULLET.sub("", text.strip())
-    words = re.findall(r"[^\W_][\w'’&/+#.-]*", _PLACEHOLDER.sub(" x ", text))
+    words = _words(text)
     verb = _first_verb(words)
     meaningful = {word.lower().strip(".") for word in words[1:]} - _SMALL_WORDS - {"x"}
     numbers = _NAMED_NUMBER.sub(" ", _PLACEHOLDER.sub(" ", text))

@@ -5,14 +5,19 @@ the same CV always gets the same answers.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from server.bullets import Bullet
 from server.detect import _EMAIL, _JOB_TITLE, _PHONE, _PROFILE_LINKS, DATE_RANGE, TOP_LINES
 from server.detect import heading_name, headings
+from server.details import name_bullets
 from server.extract import COLUMNS, NO_TEXT, TABLE, TEXT_BOX
+from server.openings import repeated_openings
 
 GOOD, IMPROVE, UNKNOWN = "good", "improve", "unknown"
+
+# The panel offers other verbs for the bullets with this problem.
+SAME_OPENING = "Start with the same word as other bullets"
 
 FEWEST_SKILLS = 5
 # Two pages of A4, which is what UK employers usually expect, hold about this.
@@ -20,7 +25,6 @@ MOST_WORDS = 1000
 FEWEST_WORDS = 150
 # One or two of these phrases are normal, so only more than that is mentioned.
 MOST_STOCK_PHRASES = 2
-MOST_SAME_OPENINGS = 2
 
 
 @dataclass
@@ -28,6 +32,11 @@ class Check:
     name: str
     status: str
     message: str
+    # The same as in details.Finding: what exactly is wrong, and in which bullets.
+    items: list[str] = field(default_factory=list)
+    bullets: list[int] = field(default_factory=list)
+    where: str = ""
+    problem: str = ""
 
 
 def check_cv(
@@ -45,7 +54,7 @@ def check_cv(
         _layout(layout_warnings),
         _uk_length(cv_text),
         _uk_personal_details(lines),
-        _ai_wording(cv_text),
+        _ai_wording(cv_text, bullets),
     ]
 
 
@@ -89,7 +98,10 @@ def _sections(found: list[str]) -> Check:
     missing = [name for name in ("Summary", "Experience", "Education", "Skills") if name not in found]
     if missing:
         return Check(
-            "Sections", IMPROVE, f"No standard heading was found for: {', '.join(missing)}."
+            "Sections",
+            IMPROVE,
+            "These standard headings were not found. Put each one on a line of its own.",
+            items=missing,
         )
     return Check("Sections", GOOD, f"Found: {', '.join(found)}.")
 
@@ -108,7 +120,9 @@ def _experience(lines: list[str]) -> Check:
     ends = [_end_year(text) for text in ranges]
     dates = f"{len(ranges)} job date{'s' if len(ranges) > 1 else ''} found"
     if ends != sorted(ends, reverse=True):
-        return Check("Experience", IMPROVE, f"{dates}. Put your most recent job first.")
+        late = next(i for i in range(1, len(ends)) if ends[i] > ends[i - 1])
+        order = f"“{ranges[late]}” comes after “{ranges[late - 1]}”"
+        return Check("Experience", IMPROVE, f"{dates}, but {order}. Put your most recent job first.")
     return Check("Experience", GOOD, f"{dates}, with the most recent first.")
 
 
@@ -135,15 +149,21 @@ def _bullet_openings(bullets: list[Bullet]) -> Check:
     name = "Bullet openings"
     if not bullets:
         return Check(name, IMPROVE, "No bullet points about your work were found.")
-    counts: dict[str, int] = {}
-    for bullet in bullets:
-        if words := re.findall(r"[^\W\d_]+", bullet.text):
-            counts[words[0].lower()] = counts.get(words[0].lower(), 0) + 1
-    repeated = [word for word, count in counts.items() if count > MOST_SAME_OPENINGS]
-    if repeated:
-        most = sorted(repeated, key=lambda word: (-counts[word], word))[:3]
-        listed = ", ".join(f"“{word.capitalize()}” ({counts[word]} times)" for word in most)
-        return Check(name, IMPROVE, f"Many bullets start the same way: {listed}. Vary the first word.")
+    if repeated := repeated_openings(bullets):
+        listed = ", ".join(f"“{word.capitalize()}” ({len(where)} times)" for word, where in repeated.items())
+        places = sorted(i for where in repeated.values() for i in where)
+        return Check(
+            name,
+            IMPROVE,
+            f"Many bullets start the same way: {listed}. Select Improve to choose other verbs.",
+            items=[
+                f"“{word.capitalize()}”: {name_bullets(where, 0).lower()}"
+                for word, where in repeated.items()
+            ],
+            bullets=places,
+            where=name_bullets(places, len(bullets)),
+            problem=SAME_OPENING,
+        )
     return Check(name, GOOD, "Your bullets start in different ways.")
 
 
@@ -171,7 +191,10 @@ def _uk_length(cv_text: str) -> Check:
     name = "UK format: length"
     if words > MOST_WORDS:
         return Check(
-            name, IMPROVE, f"About {words:,} words. UK employers usually expect two pages at most."
+            name,
+            IMPROVE,
+            f"About {words:,} words. UK employers usually expect two pages at most, "
+            f"so cut about {words - MOST_WORDS:,} words.",
         )
     if words < FEWEST_WORDS:
         return Check(name, IMPROVE, f"Only about {words} words, which is short even for one page.")
@@ -198,7 +221,7 @@ def _uk_personal_details(lines: list[str]) -> Check:
         if any(re.match(pattern, line.lstrip("• "), re.I) for line in lines)
     ]
     if found:
-        return Check(name, IMPROVE, f"UK CVs leave these out: {', '.join(found)}.")
+        return Check(name, IMPROVE, "UK CVs leave these out.", items=found)
     return Check(name, GOOD, "No age, date of birth or similar details were found. Photos are not checked.")
 
 
@@ -215,17 +238,26 @@ _STOCK_PHRASES = re.compile(
 )
 
 
-def _ai_wording(cv_text: str) -> Check:
+def _ai_wording(cv_text: str, bullets: list[Bullet]) -> Check:
     """List stock phrases. Who wrote a text cannot be proved, so never claim it."""
     name = "AI-sounding wording"
     found = [" ".join(match[0].lower().split()) for match in _STOCK_PHRASES.finditer(cv_text)]
     if len(found) > MOST_STOCK_PHRASES:
-        listed = ", ".join(dict.fromkeys(found))
+        items, places = [], []
+        for phrase in dict.fromkeys(found):
+            inside = [i for i, bullet in enumerate(bullets) if phrase in " ".join(bullet.text.lower().split())]
+            places += inside
+            items.append(f"“{phrase}”" + (f": {name_bullets(inside, 0).lower()}" if inside else ""))
+        places = sorted(set(places))
         return Check(
             name,
             IMPROVE,
-            f"{len(found)} stock phrases found: {listed}. They are common in AI-written CVs, but "
-            "people use them too. Say it in your own words.",
+            f"{len(found)} stock phrases found. They are common in AI-written CVs, but people use "
+            "them too. Say it in your own words.",
+            items=items,
+            bullets=places,
+            where=name_bullets(places, len(bullets)),
+            problem="Stock phrases" if places else "",
         )
     return Check(
         name, GOOD, "Few or no stock phrases. This cannot prove who wrote a CV, and nor can any tool."

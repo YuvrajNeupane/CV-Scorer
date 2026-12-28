@@ -66,6 +66,7 @@ cv-scorer/
     bullets.py         score each bullet
     grammar.py         LanguageTool
     rewrite.py         Ollama rewrites and safety checks
+    openings.py        other first verbs for a bullet, from a fixed list
     details.py         what earns and loses points
     job_link.py        reads one public job page
     profiles/          one JSON file per domain
@@ -89,6 +90,7 @@ cv-scorer/
 | `POST /detect` | text | is_cv, confidence, signals found |
 | `POST /score` | CV text, optional job description or profile | total, sub-scores with their points, roles, missing skills, keywords, bullets, warnings |
 | `POST /rewrite` | one bullet, optional job description | new bullet, old score, new score |
+| `POST /verbs` | all bullets, and which ones to help | up to 5 other first verbs for each, with the new line and its score |
 | `POST /job-link` | one public web address | job title and text |
 
 Security: any website can try to call a localhost server. Allow only our own extension and add-in origins, check the Host header, limit upload size, and never use a wildcard CORS setting.
@@ -167,6 +169,10 @@ One simple side panel, identical in Chrome and Word:
 
 - Score circle: red below 50, amber 50 to 74, green 75 and above. Always show the number too.
 - Four small scores: Job match (or Role match), Writing, ATS format, Grammar. Each opens a list of points that adds up to its score.
+- Every message about lost points names what is missing (skills, tasks) or the bullets with the problem. **Improve** next to it shows those bullets. Only a real button says Improve.
+- For bullets that start with the same word, or with a weak verb, offer 4 or 5 other formal verbs that fit. These come from a fixed list, never from the language model.
+- After a change in Word, say when the score was updated and what changed, even if the total is the same.
+- No Reset button. The panel scores again by itself, and a small refresh icon is the fallback.
 - The language model is only asked after a click on Improve.
 
 No menus, accounts or settings pages in version 1.

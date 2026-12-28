@@ -24,10 +24,11 @@ from server.extract import (
     ExtractError,
     extract,
 )
-from server.details import Finding, Part, Reasons, grammar_reasons, make_parts, match_reasons
+from server.details import DESCRIBED, Finding, Part, Reasons, Task, grammar_reasons, make_parts
+from server.details import match_reasons
 from server.details import summary, writing_reasons
 from server.keywords import PREFERRED_WEIGHT, REQUIRED_WEIGHT, Keyword, Profile, find_skills
-from server.keywords import has_title, job_title, other_words, profiles, read_job, share_found
+from server.keywords import has_title, job_asks, job_title, other_words, profiles, read_job, share_found
 
 # Below this many known skills, a job description says too little to rely on.
 FEWEST_SKILLS = 4
@@ -44,12 +45,13 @@ LAYOUT_POINTS = 30
 _HEADING_GROUPS = [("Experience", "Projects"), ("Education", "Certifications"), ("Skills",)]
 _LAYOUT_COST = {COLUMNS: 15, TABLE: 10, TEXT_BOX: 10}
 _READING_COST = {NO_TEXT: 20, UNREADABLE_CHARACTERS: 20}
+# What to say about each problem, if extract() did not say more.
 _PROBLEMS = {
-    COLUMNS: "The CV has columns",
-    TABLE: "The CV has a table",
-    TEXT_BOX: "The CV has text boxes",
-    NO_TEXT: "Some pages have no readable text",
-    UNREADABLE_CHARACTERS: "Some characters cannot be read",
+    COLUMNS: ("The CV has columns", "Use one column, because some ATS software mixes columns together."),
+    TABLE: ("The CV has a table", "Use plain lines, because some ATS software cannot read tables."),
+    TEXT_BOX: ("The CV has text boxes", "Use plain lines, because some ATS software skips text boxes."),
+    NO_TEXT: ("Some pages have no readable text", "Save the CV again from Word as a PDF."),
+    UNREADABLE_CHARACTERS: ("Some characters cannot be read", "Save the CV again from Word as a PDF."),
 }
 
 
@@ -96,11 +98,13 @@ def score(
     job_description: str = "",
     profile_id: str | None = None,
     layout_warnings: list[str] | None = None,
+    layout_messages: dict[str, str] | None = None,
 ) -> Score:
     """Score a CV against a job description, or else against a profile.
 
     The layout warnings are the codes from extract(). None means that the
-    layout is unknown, because only text was given.
+    layout is unknown, because only text was given. The layout messages, by
+    code, say more about each one, such as the page.
     """
     if not cv_text.strip():
         raise ScoreError("There is no text to score.")
@@ -121,6 +125,9 @@ def score(
         job = read_job(job_description)
         wanted = {name: True for name in job.required} | {name: False for name in job.preferred}
         work = job.text
+        # A short line is probably a heading or the name of the employer.
+        sentences = [line for line in work.splitlines() if len(line.split()) >= 5]
+        asked = ["\n".join(job_asks(work)), "\n".join(sentences)]
         keywords = other_words(cv_text, work)
         skills = share_found(wanted, found) if wanted else None
         similar = meaning.similarity(cv_text, work)
@@ -137,6 +144,7 @@ def score(
         roles = _roles(cv_text, found)
         profile = profiles()[profile_id or roles[0].id]
         wanted = dict(profile.skills)
+        asked = ["\n".join(profile.typical_work)]
         skills, similar = _profile_match(profile, cv_text, found)
         warnings.append(
             _note(
@@ -190,7 +198,7 @@ def score(
             _note("layout_unknown", "The layout was not checked, because only text was given.")
         )
 
-    ats_reasons = _ats_reasons(cv_text, layout_warnings)
+    ats_reasons = _ats_reasons(cv_text, layout_warnings, layout_messages or {}, bullets)
     values = {
         "job_match": _job_match(skills, similar),
         "writing": 100 * sum(b.score for b in bullets) / (MAX_SCORE * len(bullets)) if bullets else 0,
@@ -207,10 +215,12 @@ def score(
             config.SKILLS_SHARE,
             config.MEANING_SHARE,
             is_job=profile is None,
+            tasks=[] if similar is None else _tasks(cv_text, asked, bullets),
+            bullet_count=len(bullets),
         ),
         "writing": writing_reasons(bullets),
         "ats_format": ats_reasons,
-        "grammar": grammar_reasons(values["grammar"] or 0, issues or []),
+        "grammar": grammar_reasons(values["grammar"] or 0, issues or [], bullets),
     }
     names = {
         "job_match": "Role match" if profile else "Job match",
@@ -284,20 +294,50 @@ def _roles(cv_text: str, found: set[str]) -> list[Role]:
     return [role for _, role in sorted(roles, key=lambda item: item[0])]
 
 
-def _ats_reasons(cv_text: str, layout_warnings: list[str] | None) -> Reasons:
+def _tasks(cv_text: str, asked: list[str], bullets: list[Bullet]) -> list[Task]:
+    """Say how well the CV describes each thing that is asked for.
+
+    The first text with something that the CV lacks is used, because the other
+    lines of a job description also count towards the score.
+    """
+    tasks: list[Task] = []
+    for text in asked:
+        tasks = []
+        for wanted, closeness, line in meaning.closest_lines(cv_text, text):
+            line = line.lstrip("•-–—* ")
+            # A PDF can split a bullet over several lines.
+            bullet = next((i for i, bullet in enumerate(bullets) if line and line in bullet.text), None)
+            tasks.append(Task(wanted, closeness, bullet))
+        if any(task.closeness < DESCRIBED for task in tasks):
+            break
+    return tasks
+
+
+def _ats_reasons(
+    cv_text: str, layout_warnings: list[str] | None, messages: dict[str, str], bullets: list[Bullet]
+) -> Reasons:
     """List what earns and loses points for the format."""
     present = set(headings(cv_text.splitlines()))
     codes = set(layout_warnings or [])
     reasons = Reasons()
 
-    def take(costs: dict[str, int], most: int, title: str, advice: str) -> None:
+    def take(costs: dict[str, int], most: int, title: str) -> None:
         lost = {code: cost for code, cost in costs.items() if code in codes}
         left = max(0, most - sum(lost.values()))
         reasons.earn(title, left)
         for code, cost in lost.items():
-            reasons.lose(_PROBLEMS[code], (most - left) * cost / sum(lost.values()), advice)
+            title, advice = _PROBLEMS[code]
+            reasons.lose(
+                title,
+                (most - left) * cost / sum(lost.values()),
+                messages.get(code, advice),
+                bullets=unreadable if code == UNREADABLE_CHARACTERS else [],
+                out_of=len(bullets),
+                problem=title,
+            )
 
-    take(_READING_COST, READABLE_POINTS, "The text can be read", "Save the CV again from Word as a PDF.")
+    unreadable = [i for i, bullet in enumerate(bullets) if "\N{REPLACEMENT CHARACTER}" in bullet.text]
+    take(_READING_COST, READABLE_POINTS, "The text can be read")
     for group in _HEADING_GROUPS:
         there = [name for name in group if name in present]
         if there:
@@ -306,15 +346,15 @@ def _ats_reasons(cv_text: str, layout_warnings: list[str] | None) -> Reasons:
             reasons.lose(
                 f"No {' or '.join(group)} heading",
                 HEADING_POINTS,
-                "ATS software looks for the usual names of sections.",
+                f"Put “{group[0]}” on a line of its own above that part. ATS software looks for the usual names.",
             )
     if layout_warnings is not None:
-        take(_LAYOUT_COST, LAYOUT_POINTS, "The layout is simple", "Some ATS software mixes up the order of the text.")
+        take(_LAYOUT_COST, LAYOUT_POINTS, "The layout is simple")
     return reasons
 
 
 def _ats_format(reasons: Reasons) -> float:
-    earned, lost = (sum(share for _, share, _ in items) for items in (reasons.earned, reasons.lost))
+    earned, lost = (sum(share for share, _ in items) for items in (reasons.earned, reasons.lost))
     return 100 * earned / (earned + lost)
 
 

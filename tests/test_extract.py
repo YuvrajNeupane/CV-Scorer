@@ -63,7 +63,8 @@ def codes(result):
 def test_simple_cv_is_complete_and_in_order(make_file):
     result = extract(make_file())
 
-    assert result.text.splitlines() == CV_LINES
+    # In a Word file, there is an empty line after the last bullet of a list.
+    assert [line for line in result.text.splitlines() if line] == CV_LINES
     assert result.warnings == []
 
 
@@ -252,7 +253,8 @@ def test_word_table_used_as_columns_is_read_one_cell_at_a_time():
     cells = document.add_table(rows=1, cols=2).rows[0].cells
     cells[0].text, cells[1].text = "\n".join(SIDEBAR), "\n".join(MAIN)
 
-    assert extract(save_docx(document)).text.splitlines()[4:] == SIDEBAR + MAIN
+    lines = [line for line in extract(save_docx(document)).text.splitlines() if line]
+    assert lines[4:] == SIDEBAR + MAIN
 
 
 def test_merged_cells_are_read_once():

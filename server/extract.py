@@ -26,6 +26,8 @@ from lxml import etree
 from pdfminer.pdfdocument import PDFEncryptionError
 from pdfplumber.utils.exceptions import PdfminerException
 
+from server.bullets import looks_like_bullet
+
 logger = logging.getLogger(__name__)
 
 # pdfminer prints notes about unusual fonts that mean nothing to the user.
@@ -463,7 +465,7 @@ def _read_docx(data: bytes) -> Extraction:
 
     document = docx.Document(BytesIO(_without_dead_links(data)))
     reader = _WordReader(document)
-    result = Extraction(_tidy(reader.read()))
+    result = Extraction(_mark_paragraphs(_tidy(reader.read())))
 
     if not _has_text(result.text):
         result.warn(
@@ -491,6 +493,27 @@ def _read_docx(data: bytes) -> Extraction:
             "because some ATS software skips text boxes completely.",
         )
     return result
+
+
+def _mark_paragraphs(text: str) -> str:
+    """Show where each list of bullets ends, because Word does not split lines as a PDF does.
+
+    A line that was pasted after a bullet without its mark is a bullet as well.
+    Before anything else, there is an empty line.
+    """
+    lines = text.split("\n")
+    marked: list[str] = []
+    after_bullet = False
+    for line, following in zip(lines, [*lines[1:], ""]):
+        if line.startswith("• "):
+            after_bullet = True
+        elif after_bullet and looks_like_bullet(line, following):
+            line = f"• {line}"
+        elif after_bullet and not line[:1].islower():
+            marked.append("")
+            after_bullet = False
+        marked.append(line)
+    return "\n".join(marked)
 
 
 class _WordReader:
@@ -537,7 +560,8 @@ class _WordReader:
                 continue
             text = [line for line in "".join(_inline_text(block)).split("\n") if line.strip()]
             if text and self._is_bullet(block):
-                text[0] = f"• {text[0]}"
+                # Shift+Enter starts a new line in the same bullet.
+                text = [f"• {' '.join(text)}"]
             lines += text
             for box in _text_boxes(block):
                 box_lines = self._blocks(box)

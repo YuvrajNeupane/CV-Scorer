@@ -58,16 +58,30 @@ def similarity(cv_text: str, work: str) -> float | None:
     Each sentence of the work is compared with the closest line in the CV.
     Returns None if the model is missing.
     """
-    model = _load()
-    if model is None:
+    if _load() is None:
         return None
-    cv_pieces, work_pieces = _pieces(cv_text), _pieces(work)
-    if not cv_pieces or not work_pieces:
+    pairs = closest_lines(cv_text, work)
+    if not pairs:
         return 0.0
-    cv_vectors, work_vectors = _encode(tuple(cv_pieces)), _encode(tuple(work_pieces))
-    closest = (work_vectors @ cv_vectors.T).max(axis=1)
-    average = round(float(closest.mean()), 3)
+    average = round(sum(closeness for _, closeness, _ in pairs) / len(pairs), 3)
     return min(1.0, max(0.0, (average - UNRELATED) / (SAME_WORK - UNRELATED)))
+
+
+def closest_lines(cv_text: str, work: str) -> list[tuple[str, float, str]]:
+    """Return each line of the work, how close the CV comes to it, and with which line.
+
+    The list is empty if there is nothing to compare, or if the model is missing.
+    """
+    cv_pieces, work_pieces = _pieces(cv_text), _pieces(work)
+    if not work_pieces or _load() is None:
+        return []
+    if not cv_pieces:
+        return [(piece, 0.0, "") for piece in work_pieces]
+    closeness = _encode(tuple(work_pieces)) @ _encode(tuple(cv_pieces)).T
+    return [
+        (piece, float(row.max()), cv_pieces[int(row.argmax())])
+        for piece, row in zip(work_pieces, closeness)
+    ]
 
 
 @lru_cache(maxsize=16)

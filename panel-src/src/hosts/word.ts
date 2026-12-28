@@ -12,7 +12,7 @@ export function wordHost(): Host {
     if (host !== Office.HostType.Word) throw new Error("Open this panel from Word.")
   })()
   ready.catch(() => {}) // read() reports it
-  let known: string | null = null // the text at the last read
+  let known: string | null = null // the text at the last read, or null if that failed
 
   return {
     kind: "word",
@@ -28,10 +28,16 @@ export function wordHost(): Host {
           return document.value
         })
       } catch {
-        throw new Error("Word could not read this document. Select Reset to try again.")
+        known = null // so that watch() tries again
+        throw new Error("Word could not read this document. Select the refresh icon to try again.")
       }
-      const { text, warnings } = await send<Extraction>("/extract", xml)
-      return { name: documentName(), text, warnings, isCv: true }
+      try {
+        const { text, warnings } = await send<Extraction>("/extract", xml)
+        return { name: documentName(), text, warnings, isCv: true }
+      } catch (problem) {
+        known = null
+        throw problem
+      }
     },
     // Word also has events for changed paragraphs, but they do not come in every
     // document, and then the score never changed.
@@ -48,7 +54,7 @@ export function wordHost(): Host {
         known: () => known,
         changed: () => changed(false),
         trouble: (isStuck) =>
-          trouble(isStuck ? "Word is not letting the panel read the document, so the score may be old. Close any open box in Word, or select Reset." : ""),
+          trouble(isStuck ? "Word is not letting the panel read the document, so the score may be old. Close any open box in Word, or select the refresh icon." : ""),
       })
     },
     replace: replaceLine,

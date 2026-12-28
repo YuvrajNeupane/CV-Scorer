@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from server.bullets import strong_verb
 from server.detect import _JOB_TITLE
 
 PROFILE_FOLDER = Path(__file__).parent / "profiles"
@@ -268,6 +269,32 @@ def _section(line: str, current: str) -> str | None:
         return "required"
     # Any other short line ends a section about benefits, to avoid missing skills.
     return "required" if current == "ignore" and line.istitle() else None
+
+
+# How a line about the work or the person starts, besides with a verb.
+_ASKS = re.compile(
+    r"(?:you(?:['’]ll| will| must| should| have| are)|ability|able|at least|confident|excellent|experience|"
+    r"experienced|familiar|familiarity|good|knowledge|must|previous|proven|strong|understanding|"
+    r"assist|deal|handle|help|liaise|respond|support|take|undertake|work)\b",
+    re.I,
+)
+
+
+def job_asks(job_text: str) -> list[str]:
+    """Return the lines about what the person will do or must have.
+
+    This leaves out headings, the job title, and what the employer says about itself.
+    """
+    lines = list(filter(None, map(str.strip, job_text.splitlines())))
+    asks = []
+    for number, line in enumerate(lines):
+        if line.startswith(("•", "-", "–", "*")):
+            asks.append(line)
+        elif not (number == 0 and job_title(line) == line) and not line.endswith(":"):
+            for sentence in re.split(r"(?<=[.;!?])\s+", line):
+                if len(sentence.split()) > 2 and (_ASKS.match(sentence) or strong_verb(sentence.split()[0])):
+                    asks.append(sentence)
+    return asks
 
 
 # --- Comparing -------------------------------------------------------------

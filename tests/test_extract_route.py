@@ -18,7 +18,9 @@ def test_file_is_returned_as_text(client, make_file):
     response = client.post("/extract", content=make_file())
 
     assert response.status_code == 200
-    assert response.json() == {"text": "\n".join(CV_LINES), "warnings": []}
+    answer = response.json()
+    assert [line for line in answer["text"].splitlines() if line] == CV_LINES
+    assert answer["warnings"] == []
 
 
 def test_unreadable_file_gets_a_clear_message(client):

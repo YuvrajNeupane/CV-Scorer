@@ -113,7 +113,7 @@ The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be runn
 
 1. Open **start.cmd**, then close and reopen Word.
 2. Open your CV and select **CV Scorer** on the **Home** tab.
-3. The panel reads and scores the document. It then looks at the text every two seconds, and scores it again when it has changed and you have stopped typing. A change to one bullet may move the total by less than a point, so also look at **Writing**. For a change in a text box, a header or a footer, select **Reset**.
+3. The panel reads and scores the document. It then looks at the text every two seconds, and scores it again when it has changed and you have stopped typing. A line at the top then says what changed, such as “Updated at 16:28:36. Bullet 2: 5 → 7. CV score still 67.” In a long CV, one bullet often moves the total by less than a point. For a change in a text box, a header or a footer, select the refresh icon in the top corner.
 4. Under **Bullets**, select **Improve**, then **Copy** or **Replace**. After Replace, the CV is scored again. To undo it, click in the document and press Ctrl+Z.
 
 - **Renewing the certificate:** it lasts one year. When it expires, the panel stops opening. Open **setup.cmd** again and say yes to Word, then restart CV Scorer and Word.
@@ -126,15 +126,15 @@ The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be runn
 The panel is the same in Chrome, in Word and on the web page that **start.cmd** opens.
 
 1. **Give it your CV.** Chrome and Word read the CV that is open. On the web page, paste it or choose a file, then select **Score my CV**. The first score after starting can take 30 seconds or more.
-2. **My CV** shows how well your CV fits each role that the tool knows, and scores it for the best one. Select another role to score it for that. Red is below 50, amber is 50 to 74, and green is 75 or more. Select one of the four smaller scores to see all of its points. The full CV check and any spelling mistakes are below.
+2. **My CV** shows how well your CV fits each role that the tool knows, and scores it for the best one. Select another role to score it for that. Red is below 50, amber is 50 to 74, and green is 75 or more. **What is wrong** names the missing skills and tasks, and the bullets with each problem. Select **Improve** next to a message to see only those bullets. Select one of the four smaller scores to see all of its points. The full CV check and any spelling mistakes are below.
 3. **Job match** compares your CV with one job. Paste a link or the whole description, or choose a file, then select **Match with my CV**. Many job sites, such as LinkedIn and Indeed, block links or ask you to log in. The tool does not get around that, so paste the description instead.
-4. **Bullets** lists every bullet point about your work, with a score out of 10. Select **Improve** to ask for a better version, which can take a minute. Fill in the yellow parts with your own facts, then use **Copy**, or **Replace** in Word.
+4. **Bullets** lists every bullet point about your work, with a score out of 10. Select **Improve** to ask for a better version, which can take a minute. If Ollama or its language model is missing, a message under the bullet says so. For bullets that start with the same word or with a weak verb, the panel also offers up to five other verbs. They come from a fixed list and need no Ollama. Choose one only if it says what you really did. Fill in the yellow parts with your own facts, then use **Copy**, or **Replace** in Word.
 
 ![The three tabs: My CV, Job match and Bullets](docs/images/tabs-light.png)
 
 The panel is light or [dark](docs/images/tabs-dark.png), like Windows or Chrome.
 
-**Reset** clears everything in the panel so that you can start again. In Chrome and Word, it then reads the open CV again. It never changes your document.
+**The refresh icon** in the top corner reads the CV and scores it again. You rarely need it, because the panel notices changes in Word by itself. It keeps your role, your job and any suggestions, and it never changes your document.
 
 ## If something goes wrong
 
