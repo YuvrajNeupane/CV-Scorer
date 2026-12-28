@@ -1,0 +1,41 @@
+{
+  "name": "Software developer",
+  "field": "Software",
+  "esco": "software developer",
+  "titles": ["software engineer", "programmer", "application developer", "backend developer", "back end developer", "back-end engineer", "python developer", "c# developer", ".net developer", "php developer", "c++ developer", "junior developer", "graduate developer", "developer", "mobile app developer", "android developer", "ios developer"],
+  "typical_work": [
+    "Design, write and test software.",
+    "Find and fix faults in existing code.",
+    "Review the code of other developers.",
+    "Build and connect APIs and databases.",
+    "Work with others to agree what the software must do.",
+    "Write technical documentation and maintain live systems."
+  ],
+  "skills": [
+    {"name": "Computer programming", "esco": "computer programming", "also": ["coding", "programming"], "related": ["software engineering", "software development"], "core": true},
+    {"name": "Git", "core": true},
+    {"name": "SQL", "core": true},
+    {"name": "APIs", "core": true},
+    {"name": "Software testing", "core": true},
+    {"name": "Debugging", "esco": "debug software", "also": ["debugged", "debugging software"], "core": true},
+    {"name": "Object-oriented programming", "esco": "use object-oriented programming", "also": ["OOP", "object oriented design"], "related": ["design patterns"], "core": true},
+    {"name": "Databases", "core": true},
+    {"name": "Python"},
+    {"name": "C#"},
+    {"name": "Java"},
+    {"name": "JavaScript"},
+    {"name": ".NET"},
+    {"name": "C++"},
+    {"name": "Code review"},
+    {"name": "Data structures", "also": ["algorithms"]},
+    {"name": "Agile"},
+    {"name": "CI/CD"},
+    {"name": "Docker"},
+    {"name": "Microservices"},
+    {"name": "Cloud platforms"},
+    {"name": "Linux"},
+    {"name": "Jira"},
+    {"name": "Technical documentation"},
+    {"name": "Problem solving"}
+  ]
+}

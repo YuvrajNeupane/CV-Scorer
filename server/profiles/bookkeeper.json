@@ -1,0 +1,41 @@
+{
+  "name": "Bookkeeper",
+  "field": "Finance",
+  "esco": "bookkeeper",
+  "titles": ["accounts assistant", "accounts clerk", "purchase ledger clerk", "sales ledger clerk", "finance assistant", "payroll administrator", "payroll clerk", "accounts administrator", "credit controller", "payroll officer", "accounts payable clerk", "finance administrator", "book-keeper", "ledger clerk"],
+  "typical_work": [
+    "Record sales, purchases, payments and receipts.",
+    "Reconcile bank statements every month.",
+    "Process invoices and pay suppliers on time.",
+    "Chase late payments from customers.",
+    "Prepare VAT returns and run payroll.",
+    "Keep the ledgers accurate and ready for the accountant."
+  ],
+  "skills": [
+    {"name": "Bookkeeping", "esco": "maintain financial records", "also": ["book-keeping", "keeping the books", "double entry"], "core": true},
+    {"name": "Bank reconciliation", "core": true},
+    {"name": "Invoicing", "core": true},
+    {"name": "Accounts payable", "core": true},
+    {"name": "Accounts receivable", "core": true},
+    {"name": "VAT returns", "core": true},
+    {"name": "Accounting software", "core": true},
+    {"name": "Payroll", "core": true},
+    {"name": "Sage"},
+    {"name": "Excel"},
+    {"name": "Trial balance", "esco": "prepare trial accounting balances", "also": ["trial balances"]},
+    {"name": "General ledger"},
+    {"name": "Journals"},
+    {"name": "Expenses"},
+    {"name": "Cash flow"},
+    {"name": "CIS returns", "also": ["Construction Industry Scheme"]},
+    {"name": "Month-end close"},
+    {"name": "Accounting"},
+    {"name": "Accounting qualification"},
+    {"name": "Data entry"},
+    {"name": "Attention to detail"},
+    {"name": "Financial statements"},
+    {"name": "Administration"},
+    {"name": "Correspondence"},
+    {"name": "Organisational skills"}
+  ]
+}

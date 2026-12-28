@@ -1,0 +1,41 @@
+{
+  "name": "Care worker",
+  "field": "Health, care and education",
+  "esco": "residential care home worker",
+  "titles": ["care assistant", "support worker", "carer", "home carer", "senior care assistant", "residential support worker", "care home assistant", "domiciliary care worker", "live-in carer", "senior carer", "community support worker", "social care worker", "care support worker", "senior support worker"],
+  "typical_work": [
+    "Help people with washing, dressing and meals.",
+    "Support people to live as independently as possible.",
+    "Give medicines and record what was given.",
+    "Keep daily notes and follow care plans.",
+    "Offer company and take people to activities.",
+    "Report concerns and keep people safe."
+  ],
+  "skills": [
+    {"name": "Personal care", "core": true},
+    {"name": "Person-centred care", "core": true},
+    {"name": "Safeguarding", "core": true},
+    {"name": "Care planning", "core": true},
+    {"name": "Medication administration", "core": true},
+    {"name": "Moving and handling", "core": true},
+    {"name": "Dignity and respect", "core": true},
+    {"name": "Care records", "core": true},
+    {"name": "Companionship", "also": ["companion", "emotional support", "social activities", "befriending"]},
+    {"name": "Independent living", "esco": "encourage social service users to preserve their independence in their daily activities", "also": ["promoting independence", "promote independence", "daily living", "supporting independence"]},
+    {"name": "Household tasks", "also": ["domestic tasks", "light cleaning", "laundry", "housework", "meal preparation"]},
+    {"name": "Dementia care"},
+    {"name": "Elderly care"},
+    {"name": "Learning disabilities", "esco": "disability care", "also": ["learning disability", "autism", "challenging behaviour"]},
+    {"name": "Domiciliary care", "also": ["home care", "home visits", "community care"]},
+    {"name": "CQC standards", "also": ["CQC", "Care Quality Commission", "Mental Capacity Act"]},
+    {"name": "Care Certificate"},
+    {"name": "Feeding support"},
+    {"name": "Infection control"},
+    {"name": "First aid"},
+    {"name": "Mental health"},
+    {"name": "Communication"},
+    {"name": "Driving licence"},
+    {"name": "DBS check"},
+    {"name": "Shift work"}
+  ]
+}

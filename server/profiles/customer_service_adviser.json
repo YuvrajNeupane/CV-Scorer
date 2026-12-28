@@ -1,0 +1,41 @@
+{
+  "name": "Customer service adviser",
+  "field": "Business and office",
+  "esco": "customer service representative",
+  "titles": ["customer service representative", "customer service advisor", "customer service assistant", "call centre agent", "contact centre agent", "customer adviser", "customer advisor", "customer support adviser", "customer service agent", "customer support agent", "customer care adviser", "call handler", "customer service officer", "customer experience adviser"],
+  "typical_work": [
+    "Answer questions from customers by phone, email and chat.",
+    "Solve problems and handle complaints calmly.",
+    "Process orders, refunds and changes to accounts.",
+    "Keep accurate records of each conversation.",
+    "Pass on difficult cases to the right team.",
+    "Meet targets for quality and speed of service."
+  ],
+  "skills": [
+    {"name": "Customer service", "core": true},
+    {"name": "Complaint handling", "core": true},
+    {"name": "Telephone handling", "core": true},
+    {"name": "Communication", "core": true},
+    {"name": "Problem solving", "core": true},
+    {"name": "CRM", "core": true},
+    {"name": "Order processing", "core": true},
+    {"name": "Customer records", "esco": "maintain customer records", "also": ["updating customer records", "customer accounts", "account queries"], "core": true},
+    {"name": "Live chat", "esco": "use internet chat", "also": ["webchat", "web chat"]},
+    {"name": "Product knowledge"},
+    {"name": "Refunds"},
+    {"name": "Active listening"},
+    {"name": "Conflict resolution"},
+    {"name": "Call centre", "also": ["contact centre", "call center"]},
+    {"name": "Service level agreements", "also": ["SLA", "SLAs", "service levels"], "related": ["response times"]},
+    {"name": "Data entry"},
+    {"name": "Upselling"},
+    {"name": "Teamwork"},
+    {"name": "Time management"},
+    {"name": "Microsoft Office"},
+    {"name": "Attention to detail"},
+    {"name": "GDPR"},
+    {"name": "KPIs"},
+    {"name": "Correspondence"},
+    {"name": "Administration"}
+  ]
+}

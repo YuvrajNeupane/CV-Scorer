@@ -1,0 +1,41 @@
+{
+  "name": "Marketing executive",
+  "field": "Marketing, sales and retail",
+  "esco": "marketing manager",
+  "titles": ["marketing assistant", "marketing manager", "digital marketing executive", "digital marketing manager", "marketing officer", "social media manager", "social media executive", "content executive", "marketing coordinator", "seo executive", "content writer", "communications officer", "brand manager", "marketing specialist", "copywriter"],
+  "typical_work": [
+    "Plan and run marketing campaigns online and offline.",
+    "Write content for websites, emails and social media.",
+    "Manage social media accounts and reply to followers.",
+    "Measure results and report what worked.",
+    "Research customers and competitors.",
+    "Organise events and work with designers and agencies."
+  ],
+  "skills": [
+    {"name": "Marketing", "core": true},
+    {"name": "Marketing campaigns", "esco": "plan marketing campaign", "also": ["campaign management", "campaigns", "marketing campaign"], "core": true},
+    {"name": "Social media", "core": true},
+    {"name": "Content creation", "esco": "content marketing strategy", "also": ["content marketing", "creating content", "created content", "content strategy"], "related": [["blog posts", "blogs"]], "core": true},
+    {"name": "Email marketing", "esco": "execute email marketing", "also": ["email campaigns", "newsletters", "e-newsletters"], "related": ["Mailchimp", "Campaign Monitor"], "core": true},
+    {"name": "SEO", "core": true},
+    {"name": "Google Analytics", "core": true},
+    {"name": "Copywriting", "core": true},
+    {"name": "Paid advertising", "esco": "pay-per-click", "also": ["PPC", "pay per click", "paid search", "paid social"], "related": [["Google Ads", "Google AdWords"], ["Meta Ads", "Facebook Ads"]]},
+    {"name": "Market research"},
+    {"name": "Brand management"},
+    {"name": "Content management systems"},
+    {"name": "Events management"},
+    {"name": "Canva"},
+    {"name": "Marketing strategy", "esco": "plan marketing strategy", "also": ["marketing plans", "marketing plan"]},
+    {"name": "Public relations", "esco": "perform public relations", "also": ["press releases", "media relations"]},
+    {"name": "Lead generation"},
+    {"name": "CRM"},
+    {"name": "Adobe Photoshop"},
+    {"name": "Budgeting"},
+    {"name": "KPIs"},
+    {"name": "A/B testing"},
+    {"name": "Project management"},
+    {"name": "Communication"},
+    {"name": "Data analysis"}
+  ]
+}

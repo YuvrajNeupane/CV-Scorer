@@ -3,9 +3,9 @@ import json
 import pytest
 
 from server import keywords
-from server.keywords import find_skills, has_title, job_title, other_words, profiles, read_job
+from server.keywords import find_skills, job_title, other_words, profiles, read_job, title_in
 from server.keywords import share_found
-from server.score import CLEAR_FIT, score
+from server.score import STRONG_FIT, score
 
 
 @pytest.mark.parametrize("text", ["Power BI", "PowerBI", "power-bi", "POWER BI", "Power\nBI"])
@@ -87,13 +87,10 @@ def test_required_skills_count_double():
     assert share_found({}, {"SQL"}) == 0
 
 
-def test_there_are_three_profiles():
-    assert set(profiles()) == {"data_analyst", "it_support", "hotel_management", "java_full_stack"}
-
-
 def test_new_field_needs_only_a_new_file(tmp_path, monkeypatch):
     data = {
         "name": "Gardener",
+        "field": "Outdoors",
         "titles": ["gardener"],
         "typical_work": ["Plant and prune."],
         "skills": [{"name": "Pruning", "also": ["cutting back"], "core": True}],
@@ -104,8 +101,8 @@ def test_new_field_needs_only_a_new_file(tmp_path, monkeypatch):
     try:
         text = "Gardener skilled in cutting back roses"
         (role,) = score(text).roles
-        assert role.name == "Gardener" and role.fit >= CLEAR_FIT
-        assert has_title(profiles()["gardener"], text)
+        assert role.name == "Gardener" and role.fit >= STRONG_FIT and role.field == "Outdoors"
+        assert title_in(profiles()["gardener"], text) == "Gardener"
     finally:
         keywords._load.cache_clear()
 

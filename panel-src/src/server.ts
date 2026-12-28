@@ -1,5 +1,5 @@
 // Everything the panel says to the local server, and the shape of each answer.
-import type { Finding, Keyword, Opening, Part, Problem } from "@/CvPanel"
+import type { Choice as RoleChoice, Finding, Keyword, Opening, Part, Problem, Role } from "@/CvPanel"
 
 export type Note = { code: string; message: string }
 /** A CV and its layout warnings, or null if the layout is unknown because it was pasted. */
@@ -9,8 +9,10 @@ export type Result = {
   total: number
   parts: Part[]
   findings: Finding[]
-  roles: { id: string; name: string; fit: number }[]
-  profile: { id: string; name: string } | null
+  roles: Role[]
+  field: string
+  profile: Role | null
+  profiles: RoleChoice[]
   job_title: string | null
   keywords: Keyword[]
   missing_skills: { name: string; required: boolean }[]
@@ -29,7 +31,7 @@ type Health = { version?: string; grammar: string; ollama: string }
 const SERVER = location.protocol === "chrome-extension:" ? "http://127.0.0.1:8765" : ""
 
 // The same as in server/config.py. A server that was left open during an update has an older one.
-const VERSION = "5"
+const VERSION = "6"
 const OUTDATED =
   "CV Scorer was updated, but the old version is still running. Close the CV Scorer window, open start.cmd again, then try again."
 

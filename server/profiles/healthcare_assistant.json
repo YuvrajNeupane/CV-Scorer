@@ -1,0 +1,41 @@
+{
+  "name": "Healthcare assistant",
+  "field": "Health, care and education",
+  "esco": "healthcare assistant",
+  "titles": ["health care assistant", "hca", "healthcare support worker", "nursing assistant", "clinical support worker", "ward assistant", "care assistant hospital", "auxiliary nurse", "phlebotomist", "maternity support worker", "nursing auxiliary", "senior healthcare assistant"],
+  "typical_work": [
+    "Help patients to wash, dress and eat.",
+    "Take and record observations such as blood pressure.",
+    "Help patients to move safely.",
+    "Support nurses on the ward or in the clinic.",
+    "Keep to infection control and safety rules.",
+    "Listen to patients and treat them with respect."
+  ],
+  "skills": [
+    {"name": "Patient care", "core": true},
+    {"name": "Personal care", "core": true},
+    {"name": "Patient observations", "core": true},
+    {"name": "Infection control", "core": true},
+    {"name": "Moving and handling", "core": true},
+    {"name": "Care records", "core": true},
+    {"name": "Dignity and respect", "core": true},
+    {"name": "Communication", "core": true},
+    {"name": "Care Certificate"},
+    {"name": "Feeding support"},
+    {"name": "Life support"},
+    {"name": "Multidisciplinary teams"},
+    {"name": "Mental health"},
+    {"name": "Dementia care"},
+    {"name": "NHS"},
+    {"name": "Safeguarding"},
+    {"name": "Teamwork"},
+    {"name": "First aid"},
+    {"name": "Shift work"},
+    {"name": "Health and safety"},
+    {"name": "Elderly care"},
+    {"name": "Person-centred care"},
+    {"name": "Attention to detail"},
+    {"name": "Time management"},
+    {"name": "DBS check"}
+  ]
+}

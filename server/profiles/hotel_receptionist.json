@@ -1,0 +1,41 @@
+{
+  "name": "Hotel receptionist",
+  "field": "Hospitality",
+  "esco": "hospitality establishment receptionist",
+  "titles": ["front desk agent", "front office assistant", "guest service agent", "guest services assistant", "front desk receptionist", "night receptionist", "hotel front desk", "night auditor", "guest relations officer", "concierge", "guest service assistant", "reservations agent"],
+  "typical_work": [
+    "Welcome guests and check them in and out.",
+    "Take and change bookings by phone, email and online.",
+    "Answer questions and solve problems for guests.",
+    "Take payments and balance the till.",
+    "Work with housekeeping to prepare rooms.",
+    "Tell guests about the hotel and the local area."
+  ],
+  "skills": [
+    {"name": "Guest services", "core": true},
+    {"name": "Front office", "core": true},
+    {"name": "Guest check-in", "core": true},
+    {"name": "Reservations", "core": true},
+    {"name": "Customer service", "core": true},
+    {"name": "Property management system", "core": true},
+    {"name": "Telephone handling", "core": true},
+    {"name": "Cash handling", "core": true},
+    {"name": "Complaint handling"},
+    {"name": "Concierge", "also": ["concierge services", "local attractions", "tourist information"]},
+    {"name": "Night audit", "also": ["night auditor", "end of day reports"]},
+    {"name": "Language skills"},
+    {"name": "Upselling"},
+    {"name": "Online travel agents"},
+    {"name": "Hospitality"},
+    {"name": "Administration"},
+    {"name": "Communication"},
+    {"name": "Teamwork"},
+    {"name": "Microsoft Office"},
+    {"name": "Housekeeping"},
+    {"name": "Shift work"},
+    {"name": "Health and safety"},
+    {"name": "Data entry"},
+    {"name": "Correspondence"},
+    {"name": "Problem solving"}
+  ]
+}

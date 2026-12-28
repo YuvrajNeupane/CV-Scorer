@@ -69,7 +69,8 @@ cv-scorer/
     openings.py        other first verbs for a bullet, from a fixed list
     details.py         what earns and loses points
     job_link.py        reads one public job page
-    profiles/          one JSON file per domain
+    roles.py           picks the likely roles before scoring
+    profiles/          one JSON file per role, and general.json for shared skills
   panel-src/           source of the shared interface
   panel/               the built interface, do not edit
   chrome-extension/
@@ -120,7 +121,7 @@ Treat it as a CV at 7 points or more **and** at least 2 headings. Otherwise stay
 | ATS format | 15 | readable text, standard headings, no confusing columns |
 | Grammar | 10 | errors relative to length |
 
-**Without a job description**, compare the CV with each domain profile, select the closest and let the user change it. Use that profile's skills for the match part. Label the result "General score", because it is less reliable than a score against a real job description.
+**Without a job description**, let the small meaning model and the job titles in the CV pick the likely roles, score only those with the rules, select the best and let the user change it. Use that role's skills for the match part. Never ask the large language model for this: it was slow and its answers changed. Label the result "General score", because it is less reliable than a score against a real job description.
 
 Details:
 
@@ -128,7 +129,9 @@ Details:
 - Required skills count more than preferred ones.
 - Repeating a keyword earns nothing extra.
 - Ignore names, companies and technical terms in grammar checks.
-- Start with three profiles: data analyst, IT support, hotel management. A new domain should need only a new JSON file.
+- There are 39 common UK roles in 9 fields, with ESCO skill names where there is one. A new role should need only a new JSON file.
+- Common job titles are mapped to a role, and each title belongs to one role only.
+- Show only roles with a fit of 70% or more, at most 5. If there is none, show the best one and say that the CV is not a strong fit yet.
 
 ### Bullet score, out of 10
 
@@ -163,7 +166,7 @@ Example:
 
 One simple side panel, identical in Chrome and Word:
 
-1. **My CV:** the fit for every profile in percent, best first, with a choice of role. Then the score for that role, the full CV check, spelling and notes.
+1. **My CV:** the roles with a fit of 70% or more, best first, or else the closest one with a note, and a list of all roles by field. Then the score for that role, the full CV check, spelling and notes.
 2. **Job match:** paste a link or the description. Then the score for that job, the missing skills (required or nice to have) and the keywords, which are the job's own words for skills the CV already shows. Tell the user to add a skill only if they really have it.
 3. **Bullets:** every bullet with its score. **Improve** asks for a better line, then **Copy**, and **Replace** in Word only.
 

@@ -1,0 +1,41 @@
+{
+  "name": "Supply chain coordinator",
+  "field": "Logistics",
+  "esco": "supply chain manager",
+  "titles": ["supply chain co-ordinator", "logistics coordinator", "supply chain analyst", "supply chain manager", "logistics manager", "logistics analyst", "procurement officer", "buyer", "demand planner", "transport coordinator", "supply chain planner", "purchasing assistant", "purchasing officer", "inventory planner", "transport planner", "procurement manager", "logistics administrator"],
+  "typical_work": [
+    "Plan deliveries and keep stock at the right level.",
+    "Raise purchase orders and follow them up with suppliers.",
+    "Arrange transport with hauliers and couriers.",
+    "Solve delays and keep customers informed.",
+    "Analyse costs and performance and suggest improvements.",
+    "Keep import, export and delivery documents correct."
+  ],
+  "skills": [
+    {"name": "Supply chain management", "esco": "supply chain management", "also": ["supply chain", "supply chain operations", "end-to-end supply chain"], "core": true},
+    {"name": "Inventory management", "esco": "manage inventory", "also": ["stock management", "stock levels", "inventory control", "inventory"], "core": true},
+    {"name": "Logistics", "core": true},
+    {"name": "Procurement", "core": true},
+    {"name": "Supplier management", "core": true},
+    {"name": "Purchase orders", "esco": "issue purchase orders", "also": ["purchase order", "raising purchase orders", "POs"], "core": true},
+    {"name": "Delivery scheduling", "also": ["scheduling deliveries", "delivery schedules", "planning deliveries", "transport scheduling", "lead times"], "core": true},
+    {"name": "Excel", "core": true},
+    {"name": "Demand planning", "esco": "forecast products' demand", "also": ["demand forecasting", "supply planning", "production planning", "material requirements planning", "MRP"]},
+    {"name": "ERP systems", "also": ["ERP", "enterprise resource planning"], "related": ["SAP S/4HANA", "Oracle ERP", "Microsoft Dynamics", "NetSuite"]},
+    {"name": "SAP"},
+    {"name": "Freight", "also": ["shipping and freight", "freight forwarding", "hauliers", "couriers", "transport planning"], "related": ["Incoterms"]},
+    {"name": "Import and export", "esco": "international import export regulations", "also": ["customs documentation", "export documentation", "importing and exporting", "customs clearance"]},
+    {"name": "Cost reduction"},
+    {"name": "Forecasting"},
+    {"name": "KPIs"},
+    {"name": "Data analysis"},
+    {"name": "Warehouse management system"},
+    {"name": "Order processing"},
+    {"name": "Negotiation"},
+    {"name": "Reporting"},
+    {"name": "Process improvement"},
+    {"name": "Communication"},
+    {"name": "Problem solving"},
+    {"name": "Customer service"}
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "Administrative assistant",
+  "field": "Business and office",
+  "esco": "administrative assistant",
+  "titles": ["administrator", "admin assistant", "office administrator", "secretary", "personal assistant", "executive assistant", "office assistant", "clerk", "clerical assistant", "receptionist", "administration officer", "admin officer", "team administrator", "data entry clerk"],
+  "typical_work": [
+    "Answer calls and emails and pass on messages.",
+    "Manage diaries and arrange meetings and travel.",
+    "Prepare letters, reports and other documents.",
+    "Enter data and keep records accurate and up to date.",
+    "Order supplies and handle post and invoices.",
+    "Welcome visitors and support the team with daily tasks."
+  ],
+  "skills": [
+    {"name": "Administration", "core": true},
+    {"name": "Diary management", "also": ["managing diaries", "calendar management", "diary and calendar"], "related": [["travel arrangements", "booking travel"]], "core": true},
+    {"name": "Data entry", "core": true},
+    {"name": "Filing", "esco": "file documents", "also": ["filing systems", "records management", "record keeping", "document management"], "core": true},
+    {"name": "Telephone handling", "core": true},
+    {"name": "Correspondence", "core": true},
+    {"name": "Microsoft Office", "core": true},
+    {"name": "Arranging meetings", "core": true},
+    {"name": "Excel"},
+    {"name": "Word"},
+    {"name": "Outlook"},
+    {"name": "Customer service"},
+    {"name": "Office management", "esco": "office administration", "also": ["office administration", "office procedures"], "related": ["office supplies"]},
+    {"name": "Typing", "also": ["touch typing"], "related": ["audio typing"]},
+    {"name": "Invoicing"},
+    {"name": "Stock ordering"},
+    {"name": "Organisational skills"},
+    {"name": "Attention to detail"},
+    {"name": "Time management"},
+    {"name": "Communication"},
+    {"name": "Expenses"},
+    {"name": "GDPR"},
+    {"name": "Microsoft Teams"},
+    {"name": "CRM"},
+    {"name": "Reporting"}
+  ]
+}

@@ -186,10 +186,9 @@ export function App() {
     }
   }
 
-  async function onRole(name: string) {
-    const role = scores!.general.roles.find((one) => one.name === name)!
+  async function onRole(role: string) {
     try {
-      await score({ ...input.current!, role: role.id })
+      await score({ ...input.current!, role })
     } catch (problem) {
       setError(messageOf(problem))
     }
@@ -302,7 +301,7 @@ export function App() {
     <CvPanel
       key={session}
       fileName={busy || cv.name || "Your CV"}
-      roles={general.roles} role={general.profile!.name} cvScore={general} match={matched} bullets={bullets}
+      roles={general.roles} role={general.profile!} field={general.field} allRoles={general.profiles} cvScore={general} match={matched} bullets={bullets}
       host={host.kind === "word" ? "word" : "chrome"}
       onRole={onRole} onMatch={onMatch} onImprove={onImprove} onOpenings={onOpenings} onReplace={onReplace}
       onFile={async (file) => (await readFile(file)).text}

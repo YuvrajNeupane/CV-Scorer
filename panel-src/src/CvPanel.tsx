@@ -23,7 +23,8 @@ export type Problem = Pick<Finding, "bullets" | "where" | "problem"> // somethin
 export type Opening = { verb: string; text: string; score: number } // the whole bullet with another first verb
 export type Part = { name: string; score: number; max: number; details: Finding[] } // details add up to the score
 export type Score = { parts: Part[]; findings: Finding[] } // parts add up to the total; findings is the short summary
-export type Role = { name: string; fit: number } // fit in percent, best first
+export type Choice = { id: string; name: string; field: string }
+export type Role = Choice & { fit: number; title: string } // fit in percent, and the job title in the CV that counts as this role
 export type Keyword = { use: string; now: string } // the job says "use", the CV says "now", and both mean the same
 export type Match = { jobTitle: string; score: Score; missing: { skill: string; required: boolean }[]; keywords: Keyword[] }
 export type Bullet = { id: string; number: number; text: string; score: number; reasons?: string; suggestion?: Suggestion }
@@ -32,13 +33,15 @@ export type Job = { url: string } | { text: string }
 
 type Props = {
   fileName: string
-  roles: Role[] // every job type the tool knows, scored automatically when the CV opens
-  role: string // the role the general score is based on
+  roles: Role[] // the roles that fit well, best first, or only the closest one if none does
+  role: Role // the one that the general score is based on
+  field: string // such as "Hospitality"
+  allRoles: Choice[] // every role the tool knows
   cvScore: Score
   match: Match | null // null until a job is added
   bullets: Bullet[]
   host: "word" | "chrome"
-  onRole: (name: string) => void
+  onRole: (id: string) => void
   onMatch: (job: Job) => Promise<void> // fills "match"; throw an Error with a clear message if a link cannot be read
   onImprove: (b: Bullet) => Promise<string> // fills b.suggestion, or returns why there is none; the only language model call
   onOpenings: (bullets: Bullet[]) => Promise<Record<number, Opening[]>> // other first verbs, by bullet number; no language model
@@ -108,7 +111,7 @@ export function CvPanel(props: Props) {
       {props.notice}
       <TabsContent value="cv" forceMount className={content}>
         <RoleCard {...props} />
-        <ScoreView score={props.cvScore} title="Your CV score" subtitle={`Scored for ${props.role}`} bullets={props.bullets} onJump={jump} />
+        <ScoreView score={props.cvScore} title="Your CV score" subtitle={`Scored for ${props.role.name}`} bullets={props.bullets} onJump={jump} />
         <Button className="h-11 w-full text-base" onClick={() => open("job")}>
           {props.match ? "See my job match" : "Match with a job"}
         </Button>
@@ -158,25 +161,45 @@ function useOpenings({ bullets, onOpenings }: Props, places: number[]) {
   return state
 }
 
-function RoleCard({ roles, role, onRole }: Props) {
-  const best = roles[0]
-  const clear = best && best.fit >= 40
+const STRONG_FIT = 70 // percent, the same as in server/score.py
+
+function RoleCard({ roles, role, field, allRoles, onRole }: Props) {
+  const [best] = roles
+  const strong = best.fit >= STRONG_FIT
+  const rows = roles.some((r) => r.id === role.id) ? roles : [...roles, role]
+  const fields = [...new Set(allRoles.map((r) => r.field))].sort()
   return (
     <section className={`p-4 ${card}`}>
-      <p className="text-sm text-muted-foreground">Your CV fits best as</p>
-      <h2 className="text-xl font-bold">{clear ? best.name : "No clear role yet"}</h2>
+      <p className="text-sm text-muted-foreground">{strong ? "Your CV fits best as" : "The closest role is"}</p>
+      <h2 className="text-xl font-bold">{best.name}</h2>
+      {field && <p className="text-sm text-muted-foreground">Field: {field}</p>}
+      {!strong && <p className={`mt-2 rounded-md px-3 py-2 text-sm ${look.change.box}`}>Your CV is not a strong fit for any role yet. A strong fit is {STRONG_FIT}% or more.</p>}
       <div className="mt-3 space-y-1">
-        {roles.map((r) => (
-          <button key={r.name} type="button" aria-pressed={r.name === role} onClick={() => onRole(r.name)}
-            className={`block w-full cursor-pointer rounded-lg px-2 py-2 text-left text-sm hover:bg-muted ${r.name === role ? "bg-muted font-semibold" : ""}`}>
-            <span className="flex justify-between"><span>{r.name}</span><span className="tabular-nums">{r.fit}%</span></span>
+        {rows.map((r) => (
+          <button key={r.id} type="button" aria-pressed={r.id === role.id} onClick={() => onRole(r.id)}
+            className={`block w-full cursor-pointer rounded-lg px-2 py-2 text-left text-sm hover:bg-muted ${r.id === role.id ? "bg-muted font-semibold" : ""}`}>
+            <span className="flex justify-between gap-3"><span>{r.name}</span><span className="tabular-nums">{r.fit}%</span></span>
             <span className="mt-1.5 block h-1.5 rounded-full bg-foreground/10">
               <span className="block h-1.5 rounded-full" style={{ width: `${r.fit}%`, background: look[levelOfPercent(r.fit)].bar }} />
             </span>
+            {r.title && r.title.toLowerCase() !== r.name.toLowerCase() && (
+              <span className="mt-1.5 block text-xs font-normal text-muted-foreground">Your job title “{r.title}” counts as this role.</span>
+            )}
           </button>
         ))}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Compared with the {roles.length} job types this tool knows. Tap one to score your CV for it.</p>
+      <label className="mt-3 block text-xs text-muted-foreground">
+        Score your CV for another role
+        <select value="" onChange={(e) => onRole(e.target.value)}
+          className="mt-1 h-10 w-full cursor-pointer rounded-md border bg-card px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <option value="" disabled>Choose from {allRoles.length} roles</option>
+          {fields.map((name) => (
+            <optgroup key={name} label={name}>
+              {allRoles.filter((r) => r.field === name).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
     </section>
   )
 }

@@ -28,7 +28,7 @@ ALLOWED_ORIGINS = [
 # Raise this here and in panel-src/src/server.ts when the panel needs something
 # new from the server. A server that was left open during an update then gives a
 # clear message instead of answers that the panel cannot read.
-VERSION = "5"
+VERSION = "6"
 
 # The web page where a CV can be uploaded and scored.
 PANEL_PATH = Path(__file__).resolve().parent.parent / "panel"

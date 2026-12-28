@@ -1,0 +1,41 @@
+{
+  "name": "Delivery driver",
+  "field": "Logistics",
+  "esco": "delivery driver",
+  "titles": ["van driver", "driver", "courier", "multi-drop driver", "hgv driver", "lorry driver", "parcel delivery driver", "class 1 driver", "class 2 driver", "courier driver", "driver's mate", "7.5 tonne driver", "delivery courier", "lgv driver"],
+  "typical_work": [
+    "Deliver parcels or goods safely and on time.",
+    "Plan routes and use satellite navigation.",
+    "Load and unload the vehicle.",
+    "Check the vehicle every day and report faults.",
+    "Collect signatures and keep delivery records.",
+    "Speak politely to customers and solve delivery problems."
+  ],
+  "skills": [
+    {"name": "Delivery driving", "esco": "drive vehicles", "also": ["van driving", "multi-drop", "multidrop", "multi-drop deliveries", "van driver", "parcel delivery"], "core": true},
+    {"name": "Driving licence", "core": true},
+    {"name": "Route planning", "esco": "prepare transportation routes", "also": ["planning routes", "planned routes", "delivery routes"], "core": true},
+    {"name": "Loading and unloading", "core": true},
+    {"name": "Customer service", "core": true},
+    {"name": "Vehicle checks", "also": ["daily vehicle checks", "vehicle inspections", "walkaround checks", "vehicle maintenance", "defect reporting"], "core": true},
+    {"name": "Road safety", "esco": "road traffic laws", "also": ["safe driving", "Highway Code", "clean licence", "clean driving licence", "road traffic law"], "core": true},
+    {"name": "Proof of delivery", "also": ["delivery paperwork", "delivery notes", "handheld device"], "core": true},
+    {"name": "Navigation", "esco": "operate GPS systems", "also": ["sat nav", "satnav", "GPS", "map reading"]},
+    {"name": "Punctuality", "also": ["punctual", "on-time delivery", "on time deliveries", "delivery windows"]},
+    {"name": "Tachograph", "also": ["tachographs", "drivers' hours", "driver hours"], "related": [["Driver CPC", "CPC"], ["HGV licence", "LGV licence"], ["Category C", "Cat C"], "C1 licence"]},
+    {"name": "Moving and handling"},
+    {"name": "Deliveries"},
+    {"name": "Time management"},
+    {"name": "Health and safety"},
+    {"name": "Barcode scanning"},
+    {"name": "Cash handling"},
+    {"name": "Communication"},
+    {"name": "Dispatch"},
+    {"name": "Productivity targets"},
+    {"name": "Attention to detail"},
+    {"name": "Warehouse work"},
+    {"name": "Forklift driving"},
+    {"name": "Shift work"},
+    {"name": "Problem solving"}
+  ]
+}

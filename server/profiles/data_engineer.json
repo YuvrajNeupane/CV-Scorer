@@ -1,0 +1,40 @@
+{
+  "name": "Data engineer",
+  "field": "Data",
+  "titles": ["ETL developer", "data warehouse developer", "database developer", "analytics engineer", "big data engineer", "data platform engineer", "data warehouse engineer", "SQL developer", "database administrator"],
+  "typical_work": [
+    "Build pipelines that collect, transform and load data.",
+    "Design and maintain data warehouses and databases.",
+    "Improve the speed and reliability of queries and data jobs.",
+    "Check the quality of data and fix faults in the flow of data.",
+    "Set up data storage and processing in the cloud.",
+    "Work with analysts to give them the data that they need."
+  ],
+  "skills": [
+    {"name": "Python", "core": true},
+    {"name": "SQL", "core": true},
+    {"name": "ETL", "core": true},
+    {"name": "Data pipelines", "core": true},
+    {"name": "Data warehousing", "core": true},
+    {"name": "Data modelling", "core": true},
+    {"name": "Cloud platforms", "core": true},
+    {"name": "Apache Spark", "core": true},
+    {"name": "Airflow", "also": ["Apache Airflow"], "related": ["dbt", "Azure Data Factory"]},
+    {"name": "Database design", "esco": "design database scheme", "also": ["schema design", "database schema"]},
+    {"name": "Database administration", "also": ["managing databases", "managed databases", "database maintenance"], "related": ["database tuning", "DBA"]},
+    {"name": "PostgreSQL"},
+    {"name": "AWS"},
+    {"name": "Microsoft Azure"},
+    {"name": "Docker"},
+    {"name": "Git"},
+    {"name": "CI/CD"},
+    {"name": "Apache Kafka"},
+    {"name": "Data governance"},
+    {"name": "Data security", "esco": "apply information security policies"},
+    {"name": "Terraform"},
+    {"name": "MongoDB"},
+    {"name": "Linux"},
+    {"name": "Java"},
+    {"name": "Data cleaning"}
+  ]
+}

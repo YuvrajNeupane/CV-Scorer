@@ -1,0 +1,41 @@
+{
+  "name": "Restaurant manager",
+  "field": "Hospitality",
+  "esco": "restaurant manager",
+  "titles": ["assistant restaurant manager", "food and beverage manager", "f&b manager", "bar manager", "pub manager", "cafe manager", "restaurant supervisor", "catering manager", "front of house manager", "head waiter", "food and beverage supervisor", "bar supervisor", "restaurant general manager"],
+  "typical_work": [
+    "Run the restaurant and lead the team during service.",
+    "Make sure that guests enjoy good food and service.",
+    "Recruit and train staff and plan rotas.",
+    "Control stock, costs and wastage.",
+    "Keep to food hygiene, licensing and safety rules.",
+    "Increase sales with offers, events and bookings."
+  ],
+  "skills": [
+    {"name": "Restaurant operations", "esco": "manage restaurant service", "also": ["restaurant management", "running a restaurant", "front of house management"], "core": true},
+    {"name": "Team leadership", "core": true},
+    {"name": "Customer service", "core": true},
+    {"name": "Food and beverage", "core": true},
+    {"name": "Food hygiene", "core": true},
+    {"name": "Rota planning", "core": true},
+    {"name": "Stock control", "core": true},
+    {"name": "Staff training", "core": true},
+    {"name": "Budgeting"},
+    {"name": "Health and safety"},
+    {"name": "Food costs"},
+    {"name": "Personal licence"},
+    {"name": "Recruitment"},
+    {"name": "Complaint handling"},
+    {"name": "Reservations"},
+    {"name": "Upselling"},
+    {"name": "Cash handling"},
+    {"name": "Menu planning"},
+    {"name": "Table service"},
+    {"name": "Drinks service"},
+    {"name": "Events management"},
+    {"name": "Hospitality"},
+    {"name": "Payroll"},
+    {"name": "High-volume service"},
+    {"name": "Sales growth"}
+  ]
+}

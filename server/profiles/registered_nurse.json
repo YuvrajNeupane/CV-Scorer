@@ -1,0 +1,41 @@
+{
+  "name": "Registered nurse",
+  "field": "Health, care and education",
+  "esco": "nurse responsible for general care",
+  "titles": ["staff nurse", "nurse", "ward sister", "charge nurse", "senior staff nurse", "mental health nurse", "practice nurse", "community nurse", "clinical nurse specialist", "ward manager", "adult nurse", "district nurse", "theatre nurse", "nurse associate", "paediatric nurse"],
+  "typical_work": [
+    "Assess patients and plan their care.",
+    "Give medication and other treatment safely.",
+    "Monitor patients and act when their condition changes.",
+    "Keep accurate patient records.",
+    "Work with doctors, therapists and families.",
+    "Supervise and teach students and junior staff."
+  ],
+  "skills": [
+    {"name": "Patient care", "core": true},
+    {"name": "NMC registration", "also": ["NMC", "registered nurse", "NMC PIN", "RGN"], "core": true},
+    {"name": "Medication administration", "core": true},
+    {"name": "Care planning", "core": true},
+    {"name": "Clinical assessment", "esco": "diagnose nursing care", "also": ["patient assessment", "nursing assessment", "assessing patients", "triage"], "core": true},
+    {"name": "Infection control", "core": true},
+    {"name": "Care records", "core": true},
+    {"name": "Acute care", "esco": "acute care", "also": ["acute ward", "surgical ward", "surgical wards", "wards", "ward", "A&E", "emergency department"], "core": true},
+    {"name": "Wound care", "esco": "carry out wound care", "also": ["wound dressing", "dressings", "wound management"]},
+    {"name": "Patient observations"},
+    {"name": "Life support"},
+    {"name": "Multidisciplinary teams"},
+    {"name": "Cannulation", "also": ["venepuncture", "catheterisation", "catheter care"]},
+    {"name": "Discharge planning", "also": ["patient discharge", "discharges", "hospital discharge"]},
+    {"name": "Patient education", "esco": "provide health education", "also": ["health promotion", "educating patients", "health education"]},
+    {"name": "Clinical audits", "esco": "undertake clinical audit", "also": ["clinical governance", "clinical audit", "quality of care"]},
+    {"name": "Mentoring", "esco": "mentor individual employees", "also": ["mentoring students", "mentored", "coaching", "supervising students"]},
+    {"name": "Safeguarding"},
+    {"name": "NHS"},
+    {"name": "Mental health"},
+    {"name": "Moving and handling"},
+    {"name": "Team leadership"},
+    {"name": "Communication"},
+    {"name": "Dignity and respect"},
+    {"name": "Shift work"}
+  ]
+}

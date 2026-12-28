@@ -84,9 +84,17 @@ def closest_lines(cv_text: str, work: str) -> list[tuple[str, float, str]]:
     ]
 
 
-@lru_cache(maxsize=16)
+def closest_to(cv_text: str, names: list[str]) -> list[float]:
+    """Say how close the CV comes to each short name, or return nothing without the model."""
+    cv_pieces = _pieces(cv_text)
+    if not cv_pieces or _load() is None:
+        return []
+    return [float(row.max()) for row in _encode(tuple(names)) @ _encode(tuple(cv_pieces)).T]
+
+
+@lru_cache(maxsize=64)
 def _encode(pieces: tuple[str, ...]):
-    """Turn lines into numbers. A CV is compared with every profile, so keep the last few."""
+    """Turn lines into numbers. A CV is compared with many roles, so keep the last few."""
     return _load().encode(list(pieces), normalize_embeddings=True, show_progress_bar=False)
 
 

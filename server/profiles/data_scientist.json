@@ -1,0 +1,41 @@
+{
+  "name": "Data scientist",
+  "field": "Data",
+  "esco": "data scientist",
+  "titles": ["machine learning engineer", "ML engineer", "AI engineer", "machine learning scientist", "applied scientist", "research data scientist", "data science"],
+  "typical_work": [
+    "Build and test machine learning models to predict outcomes.",
+    "Clean and prepare large sets of data for modelling.",
+    "Use statistics to test ideas and measure results.",
+    "Explain findings to people without a technical background.",
+    "Put models into live use and monitor how well they perform.",
+    "Work with engineers and managers to choose problems worth solving."
+  ],
+  "skills": [
+    {"name": "Python", "core": true},
+    {"name": "Machine learning", "core": true},
+    {"name": "Statistics", "core": true},
+    {"name": "SQL", "core": true},
+    {"name": "Predictive modelling", "esco": "build predictive models", "also": ["predictive modeling", "predictive analytics"], "related": ["regression", "classification", "time series"], "core": true},
+    {"name": "Data analysis", "core": true},
+    {"name": "Data visualisation", "core": true},
+    {"name": "scikit-learn", "also": ["sklearn"], "core": true},
+    {"name": "Deep learning", "also": ["neural networks"], "related": ["TensorFlow", "PyTorch", "Keras"]},
+    {"name": "Natural language processing", "esco": "natural language processing", "also": ["NLP"], "related": [["large language models", "LLMs"], "generative AI"]},
+    {"name": "pandas"},
+    {"name": "R"},
+    {"name": "Jupyter", "also": ["Jupyter Notebook", "Jupyter Notebooks"]},
+    {"name": "Feature engineering"},
+    {"name": "Model deployment", "also": ["deploying models", "deployed models"], "related": ["MLOps", "MLflow"]},
+    {"name": "Mathematics", "esco": "mathematics", "also": ["maths"], "related": ["linear algebra", "probability"]},
+    {"name": "Data cleaning"},
+    {"name": "Data mining", "esco": "data mining", "related": ["text mining"]},
+    {"name": "Apache Spark"},
+    {"name": "A/B testing"},
+    {"name": "Git"},
+    {"name": "AWS"},
+    {"name": "Cloud platforms"},
+    {"name": "Data pipelines"},
+    {"name": "Presentation skills"}
+  ]
+}

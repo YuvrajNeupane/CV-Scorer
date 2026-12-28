@@ -1,0 +1,41 @@
+{
+  "name": "UX/UI designer",
+  "field": "Software",
+  "esco": "user interface designer",
+  "titles": ["ux designer", "ui designer", "product designer", "user experience designer", "user interface designer", "web designer", "interaction designer", "ux researcher", "digital designer", "ux/ui designer", "ui/ux designer"],
+  "typical_work": [
+    "Interview users to learn what they need.",
+    "Create wireframes, prototypes and finished designs.",
+    "Test designs with users and improve them.",
+    "Design clear and accessible interfaces for web and mobile.",
+    "Maintain a design system with shared components.",
+    "Work with developers and product managers to build the design."
+  ],
+  "skills": [
+    {"name": "Figma", "core": true},
+    {"name": "User research", "esco": "conduct research interview", "also": ["user interviews", "usability studies"], "core": true},
+    {"name": "Wireframes", "esco": "create website wireframe", "also": ["wireframing", "wireframe"], "core": true},
+    {"name": "Prototyping", "esco": "develop software prototype", "also": ["prototypes", "prototype"], "related": ["interactive prototypes"], "core": true},
+    {"name": "Usability testing", "esco": "application usability", "also": ["user testing", "usability tests"], "core": true},
+    {"name": "User-centred design", "esco": "utilise methodologies for user centered design", "also": ["user centered design", "UX design", "user experience design", "human centred design"], "core": true},
+    {"name": "Visual design", "esco": "design graphics", "also": ["UI design", "user interface design"], "related": ["typography"], "core": true},
+    {"name": "Interaction design", "esco": "software interaction design", "related": ["microinteractions"], "core": true},
+    {"name": "Design systems", "also": ["design system", "component library", "style guides"]},
+    {"name": "User journeys", "also": ["user flows", "journey mapping", "customer journey maps"], "related": ["personas"]},
+    {"name": "Information architecture", "esco": "information architecture", "also": ["card sorting", "site maps"]},
+    {"name": "Web accessibility"},
+    {"name": "Responsive design"},
+    {"name": "Adobe XD", "related": ["Sketch app", "InVision", "Axure"]},
+    {"name": "Adobe Photoshop"},
+    {"name": "HTML"},
+    {"name": "CSS"},
+    {"name": "Workshops"},
+    {"name": "Stakeholder management"},
+    {"name": "A/B testing"},
+    {"name": "Agile"},
+    {"name": "Presentation skills"},
+    {"name": "Requirements gathering"},
+    {"name": "Data analysis"},
+    {"name": "Brand management"}
+  ]
+}

@@ -16,6 +16,7 @@ This list was checked against each project's own licence information. If the two
 | [Qwen3 4B](https://ollama.com/library/qwen3) | Suggested wording | Apache-2.0 |
 | [Node.js](https://nodejs.org) | Making the certificate for Word | MIT. It includes other libraries, listed in its `LICENSE` file |
 | [office-addin-dev-certs 3.0.1](https://www.npmjs.com/package/office-addin-dev-certs) | Making the certificate for Word | MIT. The packages that it needs use the MIT, ISC, BSD and Blue Oak licences |
+| [ESCO](https://esco.ec.europa.eu) | Names of skills and roles in `server/profiles`, chosen and adapted for CV Scorer | [Free to use with attribution](https://esco.ec.europa.eu/en/use-esco/download/privacy-statement). This service uses the ESCO classification of the European Commission |
 | [office.js](https://github.com/OfficeDev/office-js) | The Word add-in. Word loads it from Microsoft each time | [Microsoft's own terms](https://github.com/OfficeDev/office-js/blob/release/LICENSE.md) |
 
 ## Python libraries

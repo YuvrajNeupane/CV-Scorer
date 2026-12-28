@@ -1,0 +1,41 @@
+{
+  "name": "BI analyst",
+  "field": "Data",
+  "esco": "business intelligence manager",
+  "titles": ["business intelligence analyst", "business intelligence developer", "BI developer", "Power BI developer", "BI consultant", "business intelligence manager", "BI manager", "Tableau developer", "reporting developer"],
+  "typical_work": [
+    "Build and maintain Power BI or Tableau dashboards for managers.",
+    "Design data models that connect data from several systems.",
+    "Write SQL queries and check that reports are correct.",
+    "Gather reporting requirements from teams across the business.",
+    "Track key performance indicators and explain changes in them.",
+    "Automate the refresh and delivery of reports."
+  ],
+  "skills": [
+    {"name": "Power BI", "core": true},
+    {"name": "SQL", "core": true},
+    {"name": "Dashboards", "core": true},
+    {"name": "Data modelling", "core": true},
+    {"name": "Business intelligence", "esco": "business intelligence", "also": ["BI reporting"], "core": true},
+    {"name": "Reporting", "core": true},
+    {"name": "Data visualisation", "core": true},
+    {"name": "Excel", "core": true},
+    {"name": "DAX"},
+    {"name": "Power Query"},
+    {"name": "Tableau"},
+    {"name": "ETL"},
+    {"name": "Data warehousing"},
+    {"name": "KPIs"},
+    {"name": "Requirements gathering"},
+    {"name": "SSRS", "also": ["SQL Server Reporting Services"], "related": ["paginated reports", "SSIS", "SSAS"]},
+    {"name": "Star schema", "also": ["dimensional modelling", "dimensional modeling"]},
+    {"name": "Qlik", "also": ["QlikView", "Qlik Sense"]},
+    {"name": "Looker"},
+    {"name": "Data analysis"},
+    {"name": "Data cleaning"},
+    {"name": "Python"},
+    {"name": "Microsoft Azure"},
+    {"name": "Stakeholder management"},
+    {"name": "Data governance"}
+  ]
+}

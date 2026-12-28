@@ -1,0 +1,41 @@
+{
+  "name": "Chef",
+  "field": "Hospitality",
+  "esco": "chef",
+  "titles": ["head chef", "sous chef", "chef de partie", "commis chef", "cook", "kitchen manager", "pastry chef", "line cook", "executive chef", "kitchen assistant", "kitchen supervisor", "catering assistant", "junior sous chef"],
+  "typical_work": [
+    "Prepare and cook dishes to a high standard.",
+    "Plan menus and create new dishes.",
+    "Lead and train kitchen staff.",
+    "Order ingredients and control stock and waste.",
+    "Keep to food hygiene and allergen rules.",
+    "Keep the kitchen clean, safe and organised."
+  ],
+  "skills": [
+    {"name": "Cooking", "esco": "use cooking techniques", "also": ["cookery", "cooking skills", "professional cookery"], "related": ["grill section", "sauté", "pastry", "baking"], "core": true},
+    {"name": "Food preparation", "esco": "use food preparation techniques", "also": ["preparing food", "mise en place"], "core": true},
+    {"name": "Food hygiene", "core": true},
+    {"name": "Menu planning", "core": true},
+    {"name": "Kitchen management", "also": ["running a kitchen", "run a kitchen", "managed a kitchen", "kitchen operations"], "related": ["brigade"], "core": true},
+    {"name": "Stock control", "core": true},
+    {"name": "Allergen awareness", "core": true},
+    {"name": "Team leadership", "core": true},
+    {"name": "Stock ordering"},
+    {"name": "Food costs"},
+    {"name": "Plating", "esco": "use culinary finishing techniques", "also": ["food presentation", "presentation of dishes"]},
+    {"name": "Kitchen cleaning", "esco": "ensure cleanliness of food preparation area", "also": ["cleaning schedules", "kitchen hygiene", "clean kitchen"]},
+    {"name": "Kitchen equipment", "also": ["knife skills", "catering equipment"]},
+    {"name": "High-volume service"},
+    {"name": "Food waste", "esco": "dispose food waste", "also": ["waste reduction", "reducing waste", "reduced waste"]},
+    {"name": "Health and safety"},
+    {"name": "Staff training"},
+    {"name": "Rota planning"},
+    {"name": "Teamwork"},
+    {"name": "Time management"},
+    {"name": "Budgeting"},
+    {"name": "Supplier management"},
+    {"name": "Hospitality"},
+    {"name": "Food and beverage"},
+    {"name": "Shift work"}
+  ]
+}

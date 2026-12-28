@@ -28,6 +28,11 @@ def answers(monkeypatch):
 # --- The safety check ------------------------------------------------------
 
 
+def test_a_skill_is_only_lost_if_its_words_are():
+    assert find_problem("Responsible for managing budgets in Excel", "Managed budgets in Excel for [team]") is None
+    assert "missing" in find_problem("Responsible for managing budgets in Excel", "Managed budgets for [team]")
+
+
 @pytest.mark.parametrize(
     ("old", "new"),
     [

@@ -1,0 +1,41 @@
+{
+  "name": "Network engineer",
+  "field": "IT",
+  "esco": "ICT network engineer",
+  "titles": ["network administrator", "network analyst", "network technician", "network architect", "network support engineer", "wireless engineer", "telecoms engineer", "network specialist", "network manager"],
+  "typical_work": [
+    "Design, install and configure computer networks.",
+    "Configure routers, switches and firewalls.",
+    "Monitor the network and find the cause of faults.",
+    "Plan upgrades and improve speed and reliability.",
+    "Keep the network secure and control access to it.",
+    "Keep network diagrams and documentation up to date."
+  ],
+  "skills": [
+    {"name": "Networking", "core": true},
+    {"name": "Routing and switching", "esco": "ICT network routing", "related": ["BGP", "OSPF", ["VLANs", "VLAN"]], "core": true},
+    {"name": "Cisco", "esco": "Cisco", "also": ["Cisco IOS"], "related": ["CCNA", "CCNP", "Meraki"], "core": true},
+    {"name": "Firewalls", "core": true},
+    {"name": "Network design", "esco": "design computer network", "also": ["designing networks", "network architecture"], "core": true},
+    {"name": "Network security", "core": true},
+    {"name": "Troubleshooting", "core": true},
+    {"name": "VPN", "core": true},
+    {"name": "Wi-Fi", "also": ["wireless networks", "WLAN"]},
+    {"name": "Network monitoring", "related": ["Wireshark", "SolarWinds", "PRTG"]},
+    {"name": "Load balancing"},
+    {"name": "SD-WAN", "related": ["MPLS"]},
+    {"name": "DNS"},
+    {"name": "Linux"},
+    {"name": "Windows Server"},
+    {"name": "Microsoft Azure"},
+    {"name": "AWS"},
+    {"name": "Python"},
+    {"name": "Ansible"},
+    {"name": "Technical documentation"},
+    {"name": "ITIL"},
+    {"name": "Ticketing systems"},
+    {"name": "Cybersecurity"},
+    {"name": "Virtualisation"},
+    {"name": "Project management"}
+  ]
+}

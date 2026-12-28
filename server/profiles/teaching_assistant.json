@@ -1,0 +1,41 @@
+{
+  "name": "Teaching assistant",
+  "field": "Health, care and education",
+  "esco": "primary school teaching assistant",
+  "titles": ["classroom assistant", "learning support assistant", "higher level teaching assistant", "hlta", "sen teaching assistant", "teacher", "primary teacher", "teaching support assistant", "nursery assistant", "nursery practitioner", "early years practitioner", "cover supervisor", "learning mentor", "nursery nurse", "secondary teacher"],
+  "typical_work": [
+    "Support pupils in lessons, one to one and in small groups.",
+    "Help pupils with special educational needs.",
+    "Prepare the classroom and learning materials.",
+    "Manage behaviour and encourage pupils.",
+    "Record progress and report it to the teacher.",
+    "Supervise children at breaks and on trips."
+  ],
+  "skills": [
+    {"name": "Classroom support", "esco": "provide teacher support", "also": ["supporting teachers", "supporting the teacher", "teaching support", "classroom assistance"], "core": true},
+    {"name": "Learning support", "esco": "assist students in their learning", "also": ["supporting pupils", "supported pupils", "one-to-one support", "small group work", "small groups", "reading groups"], "core": true},
+    {"name": "Special educational needs", "esco": "special needs education", "also": ["SEN", "SEND", "EHCP", "EHCPs", "special needs"], "related": ["autism support"], "core": true},
+    {"name": "Behaviour management", "esco": "maintain students' discipline", "also": ["managing behaviour", "positive behaviour", "classroom management"], "core": true},
+    {"name": "Safeguarding", "core": true},
+    {"name": "Lesson resources", "esco": "provide lesson materials", "also": ["teaching resources", "learning materials", "classroom resources", "lesson materials", "lesson planning"], "core": true},
+    {"name": "Child development", "esco": "assist in children's development of basic personal skills", "also": ["early years", "EYFS", "early childhood"], "core": true},
+    {"name": "Communication", "core": true},
+    {"name": "Phonics", "also": ["reading support", "literacy and numeracy"], "related": ["Read Write Inc"]},
+    {"name": "Playground supervision", "esco": "perform playground surveillance", "also": ["lunchtime supervision", "supervising children", "school trips", "residential trips"]},
+    {"name": "Progress monitoring", "esco": "observe student's progress", "also": ["tracking progress", "pupil progress", "monitoring progress", "observations of pupils"]},
+    {"name": "Parent communication", "also": ["communicating with parents", "parents", "parents and carers", "liaising with parents"]},
+    {"name": "Key stages", "also": ["Key Stage 1", "Key Stage 2", "KS1", "KS2", "National Curriculum"]},
+    {"name": "DBS check"},
+    {"name": "English as an additional language", "also": ["EAL", "ESOL"]},
+    {"name": "Creative activities", "esco": "play with children", "also": ["arts and crafts", "art activities", "play activities", "after-school clubs"]},
+    {"name": "First aid"},
+    {"name": "Teaching"},
+    {"name": "Teamwork"},
+    {"name": "Organisational skills"},
+    {"name": "Microsoft Office"},
+    {"name": "Mental health"},
+    {"name": "Health and safety"},
+    {"name": "Active listening"},
+    {"name": "Problem solving"}
+  ]
+}

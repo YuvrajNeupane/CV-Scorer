@@ -1,0 +1,41 @@
+{
+  "name": "Warehouse operative",
+  "field": "Logistics",
+  "esco": "warehouse worker",
+  "titles": ["warehouse worker", "warehouse assistant", "picker packer", "picker", "packer", "order picker", "forklift driver", "forklift operator", "warehouse associate", "warehouse supervisor", "stock controller", "goods in operative", "warehouse team leader", "production operative", "fulfilment associate"],
+  "typical_work": [
+    "Pick and pack orders accurately.",
+    "Unload deliveries and check them against paperwork.",
+    "Move and store goods with a forklift or pallet truck.",
+    "Count stock and update the system.",
+    "Load vehicles for dispatch.",
+    "Keep the warehouse clean and follow safety rules."
+  ],
+  "skills": [
+    {"name": "Picking and packing", "also": ["pick and pack", "picking", "packing", "order picking", "picked orders", "packed orders", "picker packer"], "core": true},
+    {"name": "Warehouse work", "core": true},
+    {"name": "Goods in", "esco": "receive goods", "also": ["goods receipt", "goods-in", "receiving goods", "inbound goods", "booking in stock"], "core": true},
+    {"name": "Dispatch", "core": true},
+    {"name": "Loading and unloading", "core": true},
+    {"name": "Moving and handling", "core": true},
+    {"name": "Health and safety", "core": true},
+    {"name": "Stock control", "core": true},
+    {"name": "Forklift driving"},
+    {"name": "Barcode scanning"},
+    {"name": "Warehouse management system"},
+    {"name": "Stock counting"},
+    {"name": "Quality checks", "also": ["quality checking", "checking orders", "checking goods"]},
+    {"name": "Labelling", "esco": "ensure correct goods labelling", "also": ["labeling"]},
+    {"name": "Cleaning", "esco": "perform cleaning duties", "also": ["keeping areas clean", "clean work area", "5S"]},
+    {"name": "Productivity targets"},
+    {"name": "Shift work"},
+    {"name": "Order processing"},
+    {"name": "Teamwork"},
+    {"name": "Attention to detail"},
+    {"name": "Deliveries"},
+    {"name": "Machine operation", "also": ["machine operator", "operating machinery", "machinery"]},
+    {"name": "Time management"},
+    {"name": "Data entry"},
+    {"name": "Communication"}
+  ]
+}

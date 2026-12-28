@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 from server import config, processes
 from server.bullets import MAX_SCORE, NUMBER, RESULT_VERBS, Bullet, score_bullet, strong_verb
-from server.keywords import find_skills
+from server.keywords import find_skills, written_as
 
 logger = logging.getLogger(__name__)
 
@@ -404,9 +404,11 @@ def find_problem(old: str, new: str) -> str | None:
     for word in old_words:
         if _is_number(word) and word not in new_words:
             return f"The number {word} is missing."
-    lost_skills = find_skills(old) - find_skills(plain)
-    if lost_skills:
-        return f"{sorted(lost_skills)[0]} is missing."
+    for skill in sorted(find_skills(old) - find_skills(plain)):
+        # "Ordering supplies" and "ordered supplies" are the same skill.
+        words = [word for name in written_as(skill, old) for word in _words(name)]
+        if any(_stem(word) not in new_stems for word in words if word not in _LINKING):
+            return f"{skill} is missing."
     for name in re.findall(r"(?<=[\w,] )[A-Z][\w&-]+", old):
         if _stem(name.lower()) not in new_stems:
             return f"{name} is missing."

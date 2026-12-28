@@ -1,0 +1,40 @@
+{
+  "name": "Cloud and DevOps engineer",
+  "field": "IT",
+  "titles": ["devops engineer", "cloud engineer", "site reliability engineer", "SRE", "platform engineer", "aws engineer", "azure engineer", "cloud architect", "devops", "cloud administrator", "build and release engineer"],
+  "typical_work": [
+    "Build and run cloud infrastructure on AWS, Azure or Google Cloud.",
+    "Automate builds, tests and releases with pipelines.",
+    "Describe infrastructure as code.",
+    "Run applications in containers.",
+    "Monitor live systems and respond to incidents.",
+    "Improve reliability, security and cloud costs."
+  ],
+  "skills": [
+    {"name": "Cloud platforms", "core": true},
+    {"name": "AWS", "core": true},
+    {"name": "CI/CD", "core": true},
+    {"name": "Docker", "core": true},
+    {"name": "Kubernetes", "core": true},
+    {"name": "Terraform", "core": true},
+    {"name": "Linux", "core": true},
+    {"name": "Scripting", "core": true},
+    {"name": "Microsoft Azure"},
+    {"name": "Ansible"},
+    {"name": "System monitoring"},
+    {"name": "Python"},
+    {"name": "Git"},
+    {"name": "Networking"},
+    {"name": "PowerShell"},
+    {"name": "Incident response"},
+    {"name": "Microservices"},
+    {"name": "Cybersecurity"},
+    {"name": "Load balancing"},
+    {"name": "Databases"},
+    {"name": "Access management"},
+    {"name": "Agile"},
+    {"name": "Technical documentation"},
+    {"name": "Cost reduction"},
+    {"name": "APIs"}
+  ]
+}

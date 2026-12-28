@@ -1,0 +1,41 @@
+{
+  "name": "Software tester",
+  "field": "Software",
+  "esco": "software tester",
+  "titles": ["qa engineer", "qa tester", "test analyst", "qa analyst", "test engineer", "software test engineer", "automation tester", "quality assurance engineer", "sdet", "manual tester", "test automation engineer", "quality assurance analyst"],
+  "typical_work": [
+    "Write and run test cases for new features.",
+    "Report faults clearly and check that they are fixed.",
+    "Automate tests that are run often.",
+    "Plan what to test with developers and analysts.",
+    "Test APIs, speed and behaviour in different browsers.",
+    "Check that software does what users need before release."
+  ],
+  "skills": [
+    {"name": "Software testing", "core": true},
+    {"name": "Test cases", "also": ["writing test cases", "test scripts"], "related": ["test design"], "core": true},
+    {"name": "Manual testing", "esco": "execute software tests", "related": ["exploratory testing"], "core": true},
+    {"name": "Automated testing", "esco": "develop automated software tests", "also": ["test automation", "automated tests"], "related": ["Selenium", "Cypress", "Playwright"], "core": true},
+    {"name": "Defect tracking", "esco": "report test findings", "also": ["bug tracking", "bug reports", "defect management", "bug reporting"], "core": true},
+    {"name": "Regression testing", "also": ["regression tests"], "core": true},
+    {"name": "Test plans", "esco": "plan software testing", "also": ["test planning", "test strategy"], "core": true},
+    {"name": "Jira", "core": true},
+    {"name": "API testing", "related": ["Postman", "SoapUI"]},
+    {"name": "Performance testing", "also": ["load testing"], "related": ["JMeter"]},
+    {"name": "User acceptance testing"},
+    {"name": "ISTQB"},
+    {"name": "SQL"},
+    {"name": "Python"},
+    {"name": "Java"},
+    {"name": "JavaScript"},
+    {"name": "Agile"},
+    {"name": "CI/CD"},
+    {"name": "Git"},
+    {"name": "Cross-browser testing"},
+    {"name": "Web accessibility"},
+    {"name": "Technical documentation"},
+    {"name": "Attention to detail"},
+    {"name": "Requirements gathering"},
+    {"name": "Quality assurance"}
+  ]
+}

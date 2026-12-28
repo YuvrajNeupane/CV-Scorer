@@ -1,0 +1,41 @@
+{
+  "name": "Business analyst",
+  "field": "Business and office",
+  "esco": "business analyst",
+  "titles": ["it business analyst", "systems analyst", "business systems analyst", "process analyst", "functional analyst", "product owner", "junior business analyst", "senior business analyst", "process improvement analyst", "technical business analyst"],
+  "typical_work": [
+    "Find out what the business needs and write clear requirements.",
+    "Map current processes and design better ones.",
+    "Run workshops with managers, users and developers.",
+    "Analyse data to support decisions.",
+    "Write user stories and support acceptance testing.",
+    "Present options with their costs and benefits."
+  ],
+  "skills": [
+    {"name": "Business analysis", "esco": "business analysis", "also": ["analysing the business"], "related": ["business analyst"], "core": true},
+    {"name": "Requirements gathering", "core": true},
+    {"name": "Process mapping", "esco": "create business process models", "also": ["business process mapping", "business process modelling", "process modelling", "BPMN", "process maps"], "related": [["Visio", "Microsoft Visio"], "Lucidchart"], "core": true},
+    {"name": "Stakeholder management", "core": true},
+    {"name": "Data analysis", "core": true},
+    {"name": "Process improvement", "core": true},
+    {"name": "User stories", "also": ["user story"], "related": ["acceptance criteria", "product backlog"], "core": true},
+    {"name": "Workshops", "core": true},
+    {"name": "Gap analysis"},
+    {"name": "User acceptance testing"},
+    {"name": "Agile"},
+    {"name": "Jira"},
+    {"name": "SQL"},
+    {"name": "Excel"},
+    {"name": "Power BI"},
+    {"name": "Cost-benefit analysis"},
+    {"name": "Change management"},
+    {"name": "Project management"},
+    {"name": "Risk management"},
+    {"name": "Technical documentation"},
+    {"name": "Presentation skills"},
+    {"name": "Problem solving"},
+    {"name": "Reporting"},
+    {"name": "KPIs"},
+    {"name": "Communication"}
+  ]
+}

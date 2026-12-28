@@ -1,0 +1,41 @@
+{
+  "name": "Retail assistant",
+  "field": "Marketing, sales and retail",
+  "esco": "shop assistant",
+  "titles": ["sales assistant", "shop assistant", "store assistant", "customer assistant", "cashier", "retail sales assistant", "checkout operator", "shop floor assistant", "stock assistant", "sales adviser", "sales advisor", "checkout assistant", "retail associate", "sales associate"],
+  "typical_work": [
+    "Serve customers and help them to find products.",
+    "Take payments and handle cash at the till.",
+    "Fill shelves and keep the shop clean and tidy.",
+    "Unpack deliveries and check stock.",
+    "Handle returns and refunds.",
+    "Set up displays and promotions."
+  ],
+  "skills": [
+    {"name": "Customer service", "core": true},
+    {"name": "Till operation", "core": true},
+    {"name": "Cash handling", "core": true},
+    {"name": "Stock replenishment", "core": true},
+    {"name": "Product knowledge", "core": true},
+    {"name": "Shop floor", "also": ["retail floor", "sales floor"], "core": true},
+    {"name": "Teamwork", "core": true},
+    {"name": "Communication", "core": true},
+    {"name": "Refunds"},
+    {"name": "Visual merchandising"},
+    {"name": "Store standards"},
+    {"name": "Deliveries"},
+    {"name": "Stock control"},
+    {"name": "Upselling"},
+    {"name": "Sales targets"},
+    {"name": "Complaint handling"},
+    {"name": "Loss prevention"},
+    {"name": "Retail"},
+    {"name": "Stock counting"},
+    {"name": "Health and safety"},
+    {"name": "Time management"},
+    {"name": "Shift work"},
+    {"name": "Planograms", "also": ["planogram"]},
+    {"name": "Order processing"},
+    {"name": "Selling"}
+  ]
+}

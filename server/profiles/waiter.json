@@ -1,0 +1,41 @@
+{
+  "name": "Waiter",
+  "field": "Hospitality",
+  "esco": "waiter/waitress",
+  "titles": ["waitress", "waiting staff", "food and beverage assistant", "bartender", "barista", "bar staff", "server", "front of house assistant", "restaurant assistant", "cafe assistant", "bar assistant", "f&b assistant", "hospitality assistant", "food server", "barback"],
+  "typical_work": [
+    "Welcome guests and show them to their table.",
+    "Take orders and serve food and drinks.",
+    "Explain the menu and answer questions about allergens.",
+    "Set, clear and clean tables.",
+    "Take payments and handle cash.",
+    "Work with the kitchen and bar during busy service."
+  ],
+  "skills": [
+    {"name": "Customer service", "core": true},
+    {"name": "Table service", "core": true},
+    {"name": "Taking orders", "esco": "take food and beverage orders from customers", "also": ["order taking", "took orders", "taking food orders"], "core": true},
+    {"name": "Drinks service", "core": true},
+    {"name": "Food hygiene", "core": true},
+    {"name": "Cash handling", "core": true},
+    {"name": "Teamwork", "core": true},
+    {"name": "Communication", "core": true},
+    {"name": "Table setting", "esco": "arrange tables", "also": ["setting tables", "laying tables", "set tables", "table layout"]},
+    {"name": "Menu knowledge", "esco": "present menus", "also": ["explaining the menu", "recommending dishes", "menu recommendations", "daily specials"]},
+    {"name": "Clearing tables", "also": ["cleared tables", "clearing and cleaning", "clean tables"]},
+    {"name": "Allergen awareness"},
+    {"name": "Upselling"},
+    {"name": "Till operation"},
+    {"name": "High-volume service"},
+    {"name": "Hospitality"},
+    {"name": "Food and beverage"},
+    {"name": "Reservations"},
+    {"name": "Complaint handling"},
+    {"name": "Personal licence"},
+    {"name": "Health and safety"},
+    {"name": "Shift work"},
+    {"name": "Events management"},
+    {"name": "Language skills"},
+    {"name": "Stock replenishment"}
+  ]
+}

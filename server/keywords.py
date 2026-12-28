@@ -3,6 +3,10 @@
 The skills come from the JSON files in the profiles folder. To support a new
 field of work, add a file there. No code needs to change.
 
+Most skills have the name that ESCO, the European list of skills, gives them.
+A skill that several roles share is described once, in general.json, and the
+other files only name it.
+
 Each skill can have two lists of other names. Both count towards the score:
     also     other names for exactly the same thing, such as "PowerBI"
     related  things that show the skill but are not equal to it, such as
@@ -32,7 +36,8 @@ PREFERRED_WEIGHT = 1
 class Profile:
     id: str
     name: str
-    titles: tuple[str, ...]
+    field: str  # such as "Hospitality"
+    titles: tuple[str, ...]  # other job titles that count as this role
     typical_work: tuple[str, ...]
     skills: dict[str, bool]  # each skill, and whether it is a core one
 
@@ -56,11 +61,12 @@ def _load() -> tuple[dict[str, Profile], dict[str, re.Pattern], dict[str, re.Pat
     profiles = {}
     plain: dict[str, set[str]] = {}
     exact: dict[str, set[str]] = {}
-    for path in sorted(PROFILE_FOLDER.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
+    files = {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted(PROFILE_FOLDER.glob("*.json"))}
+    match_case = {skill["name"] for data in files.values() for skill in data["skills"] if skill.get("match_case")}
+    for role, data in files.items():
         for skill in data["skills"]:
             names = [name for group in _groups(skill) for name in group]
-            if skill.get("match_case"):
+            if skill["name"] in match_case:
                 # A short name that is also an ordinary word, such as Excel.
                 exact.setdefault(skill["name"], set()).update(
                     {re.escape(skill["name"]), re.escape(skill["name"].upper())}
@@ -70,9 +76,10 @@ def _load() -> tuple[dict[str, Profile], dict[str, re.Pattern], dict[str, re.Pat
                 words = _simplify(name).split()
                 plain.setdefault(skill["name"], set()).update({" ".join(words), "".join(words)})
         if not data.get("shared"):
-            profiles[path.stem] = Profile(
-                id=path.stem,
+            profiles[role] = Profile(
+                id=role,
                 name=data["name"],
+                field=data.get("field", "Other"),
                 titles=tuple(data["titles"]),
                 typical_work=tuple(data["typical_work"]),
                 skills={skill["name"]: skill.get("core", False) for skill in data["skills"]},
@@ -87,7 +94,10 @@ def _load() -> tuple[dict[str, Profile], dict[str, re.Pattern], dict[str, re.Pat
 def _groups(skill: dict) -> list[list[str]]:
     """Return the names of a skill, with those that are equal in one list."""
     related = [names if isinstance(names, list) else [names] for names in skill.get("related", [])]
-    return [[skill["name"], *skill.get("also", [])], *related]
+    # ESCO writes "manage budgets" and "Java (computer programming)". Only the first is a wording.
+    official = skill.get("esco", "")
+    wording = [official] if " " in official and "(" not in official else []
+    return [list(dict.fromkeys([skill["name"], *skill.get("also", []), *wording])), *related]
 
 
 def _either(words: set[str]) -> str:
@@ -207,6 +217,11 @@ def _names_used(skill: str, names: list[str], text: str) -> dict[str, str]:
     return used
 
 
+def written_as(skill: str, text: str) -> list[str]:
+    """Return the words in the text that show this skill, as they are written there."""
+    return [words for group in _equal_names()[skill] for words in _names_used(skill, group, text).values()]
+
+
 # --- Job descriptions ------------------------------------------------------
 
 _PREFERRED = re.compile(
@@ -313,10 +328,20 @@ def share_found(wanted: dict[str, bool], found: set[str]) -> float:
     return sum(weight for name, weight in weights.items() if name in found) / total if total else 0
 
 
-def has_title(profile: Profile, cv_text: str) -> bool:
-    """Tell whether the CV mentions a job title of this profile."""
-    simple = f" {_simplify(cv_text)} "
-    return any(f" {_simplify(title)} " in simple for title in profile.titles)
+_LONGEST_TITLE_LINE = 14  # words, such as a title with an employer and dates
+
+
+def title_in(profile: Profile, cv_text: str) -> str:
+    """Return the job title in the CV that counts as this role, or nothing.
+
+    Bullets are left out, because they also name other people's jobs.
+    """
+    lines = [line for line in cv_text.splitlines() if len(line.split()) <= _LONGEST_TITLE_LINE]
+    lines = [f" {_simplify(line)} " for line in lines if not line.lstrip().startswith(("•", "-", "*"))]
+    for title in (profile.name, *profile.titles):
+        if any(f" {_simplify(title)} " in line for line in lines):
+            return title
+    return ""
 
 
 _LONGEST_TITLE = 8  # words

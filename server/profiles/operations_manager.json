@@ -1,0 +1,41 @@
+{
+  "name": "Operations manager",
+  "field": "Business and office",
+  "esco": "operations manager",
+  "titles": ["head of operations", "operations director", "operations coordinator", "operations supervisor", "operations executive", "business operations manager", "site manager", "branch manager", "operations lead", "office manager", "regional manager"],
+  "typical_work": [
+    "Run the daily work of a site or department.",
+    "Lead, train and develop teams.",
+    "Manage budgets and reduce costs.",
+    "Improve processes so that work is faster and better.",
+    "Track performance and report it to senior managers.",
+    "Keep to health and safety rules and company policies."
+  ],
+  "skills": [
+    {"name": "Operations management", "also": ["managing operations", "operational management"], "related": ["operational efficiency", "day-to-day operations"], "core": true},
+    {"name": "Team leadership", "core": true},
+    {"name": "Budgeting", "core": true},
+    {"name": "Process improvement", "core": true},
+    {"name": "KPIs", "core": true},
+    {"name": "Health and safety", "core": true},
+    {"name": "Resource planning", "core": true},
+    {"name": "Performance management", "core": true},
+    {"name": "Strategic planning", "esco": "strategic planning", "also": ["strategy development", "business strategy"]},
+    {"name": "Supplier management"},
+    {"name": "Contract management"},
+    {"name": "Logistics"},
+    {"name": "Compliance"},
+    {"name": "Policies and procedures"},
+    {"name": "Staff training"},
+    {"name": "Recruitment"},
+    {"name": "Rota planning"},
+    {"name": "Stock control"},
+    {"name": "Customer service"},
+    {"name": "Reporting"},
+    {"name": "Excel"},
+    {"name": "Change management"},
+    {"name": "Risk management"},
+    {"name": "Project management"},
+    {"name": "Cost reduction"}
+  ]
+}

@@ -28,15 +28,17 @@ from server.details import DESCRIBED, Finding, Part, Reasons, Task, grammar_reas
 from server.details import match_reasons
 from server.details import summary, writing_reasons
 from server.keywords import PREFERRED_WEIGHT, REQUIRED_WEIGHT, Keyword, Profile, find_skills
-from server.keywords import has_title, job_asks, job_title, other_words, profiles, read_job, share_found
+from server.keywords import job_asks, job_title, other_words, profiles, read_job, share_found, title_in
+from server.roles import likely_field, likely_roles
 
 # Below this many known skills, a job description says too little to rely on.
 FEWEST_SKILLS = 4
 # Nobody has every skill in a profile, so this share of it earns full marks.
 FULL_MARKS_SHARE = 0.6
-# Below this fit, in percent, a CV is probably about another field. CvPanel.tsx
-# uses the same number for "No clear role yet".
-CLEAR_FIT = 40
+# Only roles with at least this fit, in percent, are shown. If there is none,
+# the best one is shown with a note. CvPanel.tsx uses the same number.
+STRONG_FIT = 70
+MOST_ROLES = 5
 
 # Points out of 100 for the ATS format.
 READABLE_POINTS = 40
@@ -69,7 +71,9 @@ class Skill:
 class Role:
     id: str
     name: str
+    field: str
     fit: int  # percent
+    title: str  # the job title in the CV that counts as this role, or nothing
 
 
 @dataclass
@@ -78,11 +82,12 @@ class Score:
     label: str
     parts: list[Part]
     findings: list[Finding]  # the details that matter most
-    roles: list[Role]  # every profile, best first, or none with a job description
+    roles: list[Role]  # the roles that fit well, best first, or none with a job description
+    field: str  # the field that the CV seems to be in, or nothing with a job description
     job_title: str | None
     keywords: list[Keyword]  # what the CV and the job say in different words
     sub_scores: dict[str, int | None]
-    profile: dict[str, str] | None
+    profile: Role | None  # the one that this score is for
     profiles: list[dict[str, str]]  # all that can be chosen without a job description
     found_skills: list[Skill]
     missing_skills: list[Skill]
@@ -117,6 +122,8 @@ def score(
 
     profile = None
     roles: list[Role] = []
+    field = ""
+    chosen = None
     title = None
     keywords: list[Keyword] = []
     if job_description.strip():
@@ -142,7 +149,9 @@ def score(
     else:
         label = "General score"
         roles = _roles(cv_text, found)
+        field = likely_field(cv_text)
         profile = profiles()[profile_id or roles[0].id]
+        chosen = _role(profile, cv_text, found)
         wanted = dict(profile.skills)
         asked = ["\n".join(profile.typical_work)]
         skills, similar = _profile_match(profile, cv_text, found)
@@ -152,12 +161,13 @@ def score(
                 "There is no job description, so this is less reliable than a score against a real job.",
             )
         )
-        if not profile_id and roles[0].fit < CLEAR_FIT:
+        if roles[0].fit < STRONG_FIT:
             warnings.append(
                 _note(
-                    "no_close_profile",
-                    "This CV does not closely match any of our profiles, so the job match says "
-                    "little. Add a job description for a useful score.",
+                    "no_strong_role",
+                    f"This CV is not a strong fit for any of the {len(profiles())} roles that this tool "
+                    f"knows yet. A strong fit is {STRONG_FIT}% or more. A real job description gives a "
+                    "more useful score.",
                 )
             )
 
@@ -240,11 +250,14 @@ def score(
         parts=parts,
         findings=summary(parts),
         roles=roles,
+        field=field,
         job_title=title,
         keywords=keywords,
         sub_scores={name: None if value is None else _round(value) for name, value in values.items()},
-        profile={"id": profile.id, "name": profile.name} if profile else None,
-        profiles=[{"id": choice.id, "name": choice.name} for choice in profiles().values()],
+        profile=chosen,
+        profiles=[
+            {"id": choice.id, "name": choice.name, "field": choice.field} for choice in profiles().values()
+        ],
         found_skills=[skill for skill in ordered if skill.name in found],
         missing_skills=[skill for skill in ordered if skill.name not in found],
         bullets=bullets,
@@ -284,14 +297,16 @@ def _profile_match(
 
 
 def _roles(cv_text: str, found: set[str]) -> list[Role]:
-    """Compare a CV with every profile, and put the best fit first."""
-    roles = []
-    for profile in profiles().values():
-        fit = _round(_job_match(*_profile_match(profile, cv_text, found)))
-        # A job title, and then the name, decides between equal fits.
-        order = (-fit, not has_title(profile, cv_text), profile.id)
-        roles.append((order, Role(profile.id, profile.name, fit)))
-    return [role for _, role in sorted(roles, key=lambda item: item[0])]
+    """Return the roles that fit a CV well, best first, or else only the closest one."""
+    roles = [_role(profile, cv_text, found) for profile in likely_roles(cv_text)]
+    # A job title, and then the name, decides between equal fits.
+    roles.sort(key=lambda role: (-role.fit, not role.title, role.id))
+    return [role for role in roles if role.fit >= STRONG_FIT][:MOST_ROLES] or roles[:1]
+
+
+def _role(profile: Profile, cv_text: str, found: set[str]) -> Role:
+    fit = _round(_job_match(*_profile_match(profile, cv_text, found)))
+    return Role(profile.id, profile.name, profile.field, fit, title_in(profile, cv_text))
 
 
 def _tasks(cv_text: str, asked: list[str], bullets: list[Bullet]) -> list[Task]:
@@ -387,7 +402,7 @@ def _main() -> int:
     print(f"{result.label}: {result.total} out of 100")
     print("This is our own estimate, not any employer's real ATS score.")
     if result.profile:
-        print(f"Compared with: {result.profile['name']}")
+        print(f"Compared with: {result.profile.name}")
     print()
     for name, value in result.sub_scores.items():
         title = {"ats_format": "ATS format"}.get(name, name.replace("_", " ").capitalize())

@@ -146,7 +146,7 @@ def test_closest_profile_is_picked(model, name, profile):
     result = score(cv(name))
 
     assert result.label == "General score"
-    assert result.profile["id"] == profile
+    assert result.profile.id == profile
     assert "general_score" in codes(result.warnings)
 
 
@@ -156,7 +156,7 @@ def test_every_field_can_be_chosen():
     files = {path.stem for path in (Path(config.__file__).parent / "profiles").glob("*.json")}
     assert {choice["id"] for choice in offered} == files - {"general"}
     for choice in offered:
-        assert score(cv(), profile_id=choice["id"]).profile == choice
+        assert score(cv(), profile_id=choice["id"]).profile.name == choice["name"]
 
 
 def test_job_description_takes_priority_over_a_field():
@@ -169,13 +169,13 @@ def test_job_description_takes_priority_over_a_field():
 def test_profile_can_be_changed(model):
     result = score(cv(), profile_id="hotel_management")
 
-    assert result.profile["id"] == "hotel_management"
+    assert result.profile.id == "hotel_management"
     assert result.sub_scores["job_match"] < score(cv()).sub_scores["job_match"]
 
 
 def test_cv_from_another_field_gives_a_warning():
-    assert "no_close_profile" in codes(score(cv("nurse_spaced_headings")).warnings)
-    assert "no_close_profile" not in codes(score(cv()).warnings)
+    assert "no_strong_role" in codes(score(cv("nurse_spaced_headings")).warnings)
+    assert "no_strong_role" not in codes(score(cv("data_analyst_full")).warnings)
 
 
 def test_job_with_few_known_skills_gives_a_warning():

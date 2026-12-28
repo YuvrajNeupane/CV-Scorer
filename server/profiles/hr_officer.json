@@ -1,0 +1,41 @@
+{
+  "name": "HR officer",
+  "field": "Business and office",
+  "esco": "human resources officer",
+  "titles": ["human resources officer", "hr assistant", "hr adviser", "hr advisor", "hr administrator", "hr generalist", "hr manager", "hr business partner", "human resources manager", "recruitment consultant", "recruiter", "talent acquisition specialist", "recruitment officer", "people partner", "people officer"],
+  "typical_work": [
+    "Recruit staff, from the job advert to the contract.",
+    "Welcome new starters and keep staff records.",
+    "Advise managers on absence, conduct and performance.",
+    "Keep policies in line with employment law.",
+    "Support payroll, benefits and training.",
+    "Handle grievances and disciplinary cases fairly."
+  ],
+  "skills": [
+    {"name": "Recruitment", "core": true},
+    {"name": "Employee relations", "also": ["grievance", "grievances", "disciplinaries", "disciplinary"], "related": ["ACAS"], "core": true},
+    {"name": "Employment law", "esco": "employment law", "also": ["labour law", "employment legislation"], "core": true},
+    {"name": "Onboarding", "also": ["staff induction", "inductions", "induction"], "related": ["offboarding"], "core": true},
+    {"name": "HR administration", "also": ["personnel records", "employee records", "HR admin"], "related": ["right to work checks"], "core": true},
+    {"name": "Performance management", "core": true},
+    {"name": "Policies and procedures", "core": true},
+    {"name": "HR systems", "also": ["HRIS", "HR software", "HR information systems"], "related": ["Workday", "BambooHR", "SAP SuccessFactors"], "core": true},
+    {"name": "CIPD"},
+    {"name": "Payroll"},
+    {"name": "Learning and development", "also": ["L&D", "training and development"], "related": ["training needs"]},
+    {"name": "Interviewing", "esco": "interview people", "also": ["conducting interviews", "conducted interviews", "interviewing candidates", "shortlisting candidates"], "related": [["job adverts", "job descriptions"]]},
+    {"name": "Employee engagement", "also": ["staff engagement", "staff wellbeing", "employee wellbeing"], "related": ["staff retention"]},
+    {"name": "Equality, diversity and inclusion", "esco": "promote inclusion", "also": ["EDI", "diversity and inclusion", "equality and diversity"]},
+    {"name": "GDPR"},
+    {"name": "Excel"},
+    {"name": "Stakeholder management"},
+    {"name": "Communication"},
+    {"name": "Conflict resolution"},
+    {"name": "Reporting"},
+    {"name": "Administration"},
+    {"name": "Change management"},
+    {"name": "Microsoft Office"},
+    {"name": "Attention to detail"},
+    {"name": "Staff training"}
+  ]
+}

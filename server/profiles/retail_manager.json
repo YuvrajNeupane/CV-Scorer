@@ -1,0 +1,41 @@
+{
+  "name": "Retail manager",
+  "field": "Marketing, sales and retail",
+  "esco": "retail department manager",
+  "titles": ["store manager", "shop manager", "assistant store manager", "retail supervisor", "department manager", "assistant manager", "retail department manager", "deputy store manager", "store supervisor", "team leader", "area manager", "sales floor supervisor", "concession manager"],
+  "typical_work": [
+    "Run a store and lead its team every day.",
+    "Meet sales targets and increase profit.",
+    "Recruit, train and develop staff and plan rotas.",
+    "Control stock, deliveries and losses.",
+    "Make sure that customers receive good service.",
+    "Set up promotions and displays and keep high standards."
+  ],
+  "skills": [
+    {"name": "Retail", "core": true},
+    {"name": "Team leadership", "core": true},
+    {"name": "Sales targets", "core": true},
+    {"name": "Customer service", "core": true},
+    {"name": "Stock control", "core": true},
+    {"name": "Store operations", "also": ["store management", "managing a store", "running a store", "branch operations", "opening and closing"], "core": true},
+    {"name": "Rota planning", "core": true},
+    {"name": "Staff training", "core": true},
+    {"name": "Visual merchandising"},
+    {"name": "Loss prevention"},
+    {"name": "Budgeting"},
+    {"name": "KPIs"},
+    {"name": "Recruitment"},
+    {"name": "Performance management"},
+    {"name": "Cash handling"},
+    {"name": "Complaint handling"},
+    {"name": "Health and safety"},
+    {"name": "Sales growth"},
+    {"name": "Sales reporting"},
+    {"name": "Product knowledge"},
+    {"name": "Store standards"},
+    {"name": "Deliveries"},
+    {"name": "Payroll"},
+    {"name": "Stock counting"},
+    {"name": "Commercial awareness"}
+  ]
+}

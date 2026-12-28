@@ -14,7 +14,7 @@ CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft 
 
 ## What it does
 
-- **Show which kind of job your CV fits best**, and score it out of 100 for that role. You can choose another role.
+- **Show which of 39 common UK roles your CV fits best**, and score it out of 100 for that role. You can choose another role.
 - **Match your CV with a job**, from a link or a pasted description, with a separate score for that job.
 - **Explain every point.** Select one of the four smaller scores to see what earned points and what lost them.
 - **Show missing skills**, marked as required or nice to have. Only add a skill if you really have it.
@@ -41,7 +41,9 @@ You will see the same panel, and the same score for the same text, in Chrome and
 - Repeating a keyword earns nothing extra.
 - The points in each part add up to the total. If grammar is not available, the other parts share its points.
 - The fit for a role, in percent, is the same as its Role match.
-- The **My CV** score has no job description to go by, so it is less reliable than a **Job match** score. The roles are data analyst, hotel management, IT support and Java full-stack developer.
+- The **My CV** score has no job description to go by, so it is less reliable than a **Job match** score. There are 39 roles in nine fields: data; IT; software; business and office; finance; marketing, sales and retail; hospitality; health, care and education; and logistics.
+- The panel shows at most five roles, and only those with a fit of 70% or more. If there is none, it shows the closest one and says that your CV is not a strong fit yet.
+- A small model on your computer picks the likely roles, and common job titles count too. “Reporting analyst”, for example, counts as data analyst. The percentage comes from skills and similarity of meaning, never from the large language model, so the same CV always gets the same roles.
 
 ## About the suggestions
 
@@ -126,7 +128,7 @@ The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be runn
 The panel is the same in Chrome, in Word and on the web page that **start.cmd** opens.
 
 1. **Give it your CV.** Chrome and Word read the CV that is open. On the web page, paste it or choose a file, then select **Score my CV**. The first score after starting can take 30 seconds or more.
-2. **My CV** shows how well your CV fits each role that the tool knows, and scores it for the best one. Select another role to score it for that. Red is below 50, amber is 50 to 74, and green is 75 or more. **What is wrong** names the missing skills and tasks, and the bullets with each problem. Select **Improve** next to a message to see only those bullets. Select one of the four smaller scores to see all of its points. The full CV check and any spelling mistakes are below.
+2. **My CV** shows the roles that your CV fits well, and scores it for the best one. Select another role, or choose any of the 39 from the list, to score it for that. Red is below 50, amber is 50 to 74, and green is 75 or more. **What is wrong** names the missing skills and tasks, and the bullets with each problem. Select **Improve** next to a message to see only those bullets. Select one of the four smaller scores to see all of its points. The full CV check and any spelling mistakes are below.
 3. **Job match** compares your CV with one job. Paste a link or the whole description, or choose a file, then select **Match with my CV**. Many job sites, such as LinkedIn and Indeed, block links or ask you to log in. The tool does not get around that, so paste the description instead.
 4. **Bullets** lists every bullet point about your work, with a score out of 10. Select **Improve** to ask for a better version, which can take a minute. If Ollama or its language model is missing, a message under the bullet says so. For bullets that start with the same word or with a weak verb, the panel also offers up to five other verbs. They come from a fixed list and need no Ollama. Choose one only if it says what you really did. Fill in the yellow parts with your own facts, then use **Copy**, or **Replace** in Word.
 
@@ -171,7 +173,7 @@ Then remove the extension from `chrome://extensions` and delete the folder. If s
 - **PDFs cannot be edited:** suggestions for a PDF can only be copied.
 - **Scanned PDFs:** a scan with no readable text cannot be scored. You will see a warning instead.
 - **Recognising a CV:** detection works for CVs in English that use common headings, such as Experience and Education. It can miss a CV with unusual headings or no contact details.
-- **Skills:** the tool only knows the skills in its own lists. For a job outside its four roles, it may recognise too few to be reliable, and it will tell you so.
+- **Skills:** the tool only knows the skills in its own lists. For a job outside its 39 roles, it may recognise too few to be reliable, and it will tell you so.
 - **Grammar:** unknown words that look like names or tools are not reported, so a misspelt name or tool will be missed. So will some wrong words that are real words, such as "there" for "their".
 - **Suggested rewrites:** a suggestion that adds a fact is refused, so some bullets get none. The check compares words, not meaning, so always read a suggestion before you use it.
 - **AI-written text:** no tool can prove who wrote a CV. This one only lists stock phrases that are common in AI-written text, and people use them too.
@@ -229,7 +231,7 @@ To score a CV without the web page, against a job description saved as a PDF, Wo
 
 Leave out the job description to get a general score.
 
-To support a new field of work, add a JSON file to `server/profiles/`, using one of the existing files as a guide. For each skill, `also` lists other names that mean exactly the same, which the panel may suggest as the job's own words. `related` lists names that count as the skill but mean something slightly different, and these are never suggested.
+To support a new role, add a JSON file to `server/profiles/`, using one of the existing files as a guide. `titles` lists common job titles that count as the role, and each title belongs to one role only. A skill that several roles share is described once, in `general.json`, and the other files only name it. For each skill, `esco` is its official name in ESCO, the European list of skills, if there is one. `also` lists other names that mean exactly the same, which the panel may suggest as the job's own words. `related` lists names that count as the skill but mean something slightly different, and these are never suggested.
 
 To run the tests:
 
@@ -242,5 +244,7 @@ To run the tests:
 ## Licence
 
 CV Scorer is released under the [MIT licence](LICENSE). The libraries in the panel, and the programs, libraries and models that setup downloads, have their own licences, listed in [THIRD-PARTY-LICENCES.md](THIRD-PARTY-LICENCES.md).
+
+This service uses the ESCO classification of the European Commission. The role files contain ESCO skill names that were chosen and adapted for CV Scorer, together with our own words. The tool itself never contacts ESCO.
 
 CV Scorer is an independent project. It is not made, supported or endorsed by Microsoft or Google.

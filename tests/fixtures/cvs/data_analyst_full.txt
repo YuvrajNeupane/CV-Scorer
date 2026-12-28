@@ -1,0 +1,21 @@
+Alex Imaginary
+Exampleton | 07700 900456 | alex.imaginary@example.com | linkedin.com/in/alex-imaginary-example
+Professional Summary
+Reporting analyst with six years of experience in retail and transport. Builds dashboards that help managers make decisions.
+Key Skills
+SQL, Python, Excel, Power BI, Tableau, Power Query, DAX, pivot tables, statistics, data cleaning, data modelling, ETL
+Work Experience
+Senior Reporting Analyst, Northwind Example Ltd
+Mar 2021 – Present
+• Built 14 Power BI dashboards that help store managers make faster decisions about stock.
+• Wrote SQL queries to extract and join sales data from three databases for the finance team.
+• Automated 20 weekly reports with Python, which saved the team six hours a week.
+• Presented trends in customer demand to directors without a technical background.
+Data Analyst, Contoso Example plc
+Jul 2018 – Feb 2021
+• Cleaned, checked and validated survey data from 9,000 customers to keep it accurate.
+• Analysed delivery times in Excel and found delays that cost £40,000 a year.
+• Worked with four teams to understand what information they needed each month.
+• Tracked KPIs and forecasts for 30 depots, so that managers could plan their staff.
+Education
+BSc Mathematics, University of Exampleton, 2015 – 2018

@@ -1,0 +1,41 @@
+{
+  "name": "Systems administrator",
+  "field": "IT",
+  "esco": "ICT system administrator",
+  "titles": ["system administrator", "sysadmin", "windows administrator", "linux administrator", "server administrator", "infrastructure engineer", "infrastructure analyst", "it administrator", "ict systems administrator", "systems engineer", "third line support", "3rd line support"],
+  "typical_work": [
+    "Install, configure and maintain servers and operating systems.",
+    "Monitor systems and fix faults before they affect users.",
+    "Manage user accounts, permissions and access.",
+    "Plan and test backups and recovery.",
+    "Apply updates and keep systems secure.",
+    "Write technical documentation and automate routine tasks."
+  ],
+  "skills": [
+    {"name": "Windows Server", "core": true},
+    {"name": "Active Directory", "core": true},
+    {"name": "Linux", "core": true},
+    {"name": "System administration", "esco": "administer ICT system", "also": ["systems administration", "server administration"], "related": ["server maintenance"], "core": true},
+    {"name": "Networking", "core": true},
+    {"name": "Virtualisation", "core": true},
+    {"name": "Backups", "core": true},
+    {"name": "Troubleshooting", "core": true},
+    {"name": "PowerShell"},
+    {"name": "Microsoft 365"},
+    {"name": "Microsoft Azure"},
+    {"name": "AWS"},
+    {"name": "System monitoring"},
+    {"name": "Patch management", "also": ["patching", "software updates"], "related": ["WSUS", "SCCM"]},
+    {"name": "Group Policy", "also": ["GPO", "group policies"]},
+    {"name": "Microsoft Exchange", "also": ["Exchange Online", "Exchange Server"]},
+    {"name": "DNS"},
+    {"name": "Scripting"},
+    {"name": "Storage systems", "also": ["NAS", "SAN storage"], "related": ["RAID"]},
+    {"name": "Cybersecurity"},
+    {"name": "VPN"},
+    {"name": "Technical documentation"},
+    {"name": "Ticketing systems"},
+    {"name": "ITIL"},
+    {"name": "Firewalls"}
+  ]
+}

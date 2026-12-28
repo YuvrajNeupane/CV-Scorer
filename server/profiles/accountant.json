@@ -1,0 +1,41 @@
+{
+  "name": "Accountant",
+  "field": "Finance",
+  "esco": "accountant",
+  "titles": ["management accountant", "assistant accountant", "financial accountant", "finance manager", "chartered accountant", "trainee accountant", "tax accountant", "finance officer", "accounts manager", "auditor", "financial controller", "accounts senior", "tax adviser"],
+  "typical_work": [
+    "Prepare monthly and annual accounts.",
+    "Reconcile bank accounts and control accounts.",
+    "Prepare VAT and tax returns.",
+    "Set budgets and explain differences from them.",
+    "Support audits and keep to accounting standards.",
+    "Advise managers on costs and financial results."
+  ],
+  "skills": [
+    {"name": "Accounting", "core": true},
+    {"name": "Financial statements", "core": true},
+    {"name": "Management accounts", "core": true},
+    {"name": "Month-end close", "core": true},
+    {"name": "Bank reconciliation", "core": true},
+    {"name": "VAT returns", "core": true},
+    {"name": "Budgeting", "core": true},
+    {"name": "Excel", "core": true},
+    {"name": "Accounting qualification"},
+    {"name": "Accounting software"},
+    {"name": "Sage"},
+    {"name": "Tax returns", "esco": "prepare tax returns forms", "also": ["corporation tax", "tax compliance", "tax computations", "self assessment"]},
+    {"name": "Journals"},
+    {"name": "General ledger"},
+    {"name": "Accounts payable"},
+    {"name": "Accounts receivable"},
+    {"name": "Auditing", "also": ["internal audit", "external audit", "audit preparation"]},
+    {"name": "Fixed assets", "also": ["fixed asset register", "depreciation"]},
+    {"name": "IFRS", "also": ["UK GAAP", "FRS 102", "accounting standards"]},
+    {"name": "Cash flow"},
+    {"name": "Variance analysis"},
+    {"name": "Payroll"},
+    {"name": "Financial reporting"},
+    {"name": "SAP"},
+    {"name": "Forecasting"}
+  ]
+}

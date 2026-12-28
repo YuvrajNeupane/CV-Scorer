@@ -1,0 +1,41 @@
+{
+  "name": "Front-end developer",
+  "field": "Software",
+  "esco": "user interface developer",
+  "titles": ["frontend developer", "front end engineer", "frontend engineer", "web developer", "react developer", "angular developer", "javascript developer", "ui developer", "vue developer", "wordpress developer", "junior web developer", "web designer and developer"],
+  "typical_work": [
+    "Build web pages and interfaces with HTML, CSS and JavaScript.",
+    "Turn designs into responsive pages that work on phones and computers.",
+    "Build reusable components with React, Angular or Vue.",
+    "Connect pages to APIs.",
+    "Make pages fast and accessible to everyone.",
+    "Test pages in different browsers and fix faults."
+  ],
+  "skills": [
+    {"name": "JavaScript", "core": true},
+    {"name": "HTML", "core": true},
+    {"name": "CSS", "core": true},
+    {"name": "React", "core": true},
+    {"name": "TypeScript", "core": true},
+    {"name": "Responsive design", "core": true},
+    {"name": "Git", "core": true},
+    {"name": "APIs", "core": true},
+    {"name": "Vue.js", "also": ["Vue", "VueJS"]},
+    {"name": "Angular"},
+    {"name": "Next.js", "also": ["NextJS"]},
+    {"name": "Node.js"},
+    {"name": "Redux", "related": ["state management"]},
+    {"name": "Tailwind CSS", "also": ["Tailwind"], "related": ["Bootstrap", ["Sass", "SCSS"]]},
+    {"name": "Webpack", "related": ["Vite", "npm"]},
+    {"name": "Web accessibility"},
+    {"name": "Web performance", "also": ["page speed"], "related": ["Core Web Vitals", "Lighthouse"]},
+    {"name": "Cross-browser testing"},
+    {"name": "Software testing"},
+    {"name": "Figma"},
+    {"name": "Agile"},
+    {"name": "CI/CD"},
+    {"name": "SEO"},
+    {"name": "Code review"},
+    {"name": "Content management systems"}
+  ]
+}

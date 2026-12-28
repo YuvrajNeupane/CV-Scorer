@@ -1,0 +1,41 @@
+{
+  "name": "Financial analyst",
+  "field": "Finance",
+  "esco": "financial analyst",
+  "titles": ["finance analyst", "fp&a analyst", "investment analyst", "commercial analyst", "finance business partner", "credit analyst", "pricing analyst", "equity analyst", "risk analyst", "commercial finance analyst", "budget analyst"],
+  "typical_work": [
+    "Build financial models to support decisions.",
+    "Prepare budgets and forecasts with managers.",
+    "Explain why results differ from the budget.",
+    "Write monthly reports for senior managers.",
+    "Analyse costs, prices, profit and investments.",
+    "Improve financial reports and the data behind them."
+  ],
+  "skills": [
+    {"name": "Financial modelling", "also": ["financial modeling", "financial models", "financial model"], "related": [["discounted cash flow", "DCF"]], "core": true},
+    {"name": "Financial analysis", "esco": "financial analysis", "also": ["analysing financial data", "financial data"], "related": ["ratio analysis"], "core": true},
+    {"name": "Budgets and forecasts", "esco": "prepare financial projections", "also": ["budgeting and forecasting", "financial forecasting", "financial planning and analysis", "FP&A"], "core": true},
+    {"name": "Variance analysis", "core": true},
+    {"name": "Excel", "core": true},
+    {"name": "Financial reporting", "core": true},
+    {"name": "Forecasting", "core": true},
+    {"name": "Data analysis", "core": true},
+    {"name": "Power BI"},
+    {"name": "SQL"},
+    {"name": "Budgeting"},
+    {"name": "Management accounts"},
+    {"name": "Financial statements"},
+    {"name": "Accounting qualification"},
+    {"name": "Accounting"},
+    {"name": "Valuation", "esco": "business valuation techniques", "also": ["valuations", "company valuation"]},
+    {"name": "Investment analysis", "esco": "investment analysis", "also": ["equity research", "portfolio analysis"], "related": ["Bloomberg"]},
+    {"name": "Scenario analysis", "also": ["sensitivity analysis"]},
+    {"name": "Cash flow"},
+    {"name": "Commercial awareness"},
+    {"name": "KPIs"},
+    {"name": "Stakeholder management"},
+    {"name": "Presentation skills"},
+    {"name": "SAP"},
+    {"name": "Cost-benefit analysis"}
+  ]
+}

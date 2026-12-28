@@ -1,0 +1,41 @@
+{
+  "name": "Account manager",
+  "field": "Marketing, sales and retail",
+  "esco": "sales account manager",
+  "titles": ["sales account manager", "key account manager", "sales executive", "business development manager", "business development executive", "sales manager", "sales representative", "client relationship manager", "customer success manager", "field sales executive", "telesales executive", "national account manager", "account executive", "area sales manager"],
+  "typical_work": [
+    "Look after a group of customers and keep them satisfied.",
+    "Find new customers and win new business.",
+    "Agree prices and contracts.",
+    "Meet sales targets and forecast future sales.",
+    "Present products and write proposals.",
+    "Keep customer records up to date in the CRM system."
+  ],
+  "skills": [
+    {"name": "Account management", "also": ["key account management", "managing accounts", "key accounts", "client accounts"], "core": true},
+    {"name": "Client relationships", "esco": "build business relationships", "also": ["relationship management", "client relationship management", "customer relationships", "building relationships", "client relations"], "core": true},
+    {"name": "Selling", "core": true},
+    {"name": "Negotiation", "core": true},
+    {"name": "Business development", "also": ["new business", "winning new business", "prospecting"], "related": ["cold calling"], "core": true},
+    {"name": "Sales targets", "core": true},
+    {"name": "CRM", "core": true},
+    {"name": "Customer retention", "also": ["client retention", "retaining customers", "contract renewals", "renewals"], "core": true},
+    {"name": "Upselling"},
+    {"name": "Sales forecasting", "esco": "forecast sales over periods of time", "also": ["sales forecasts", "sales pipeline", "pipeline management"]},
+    {"name": "Sales presentations", "also": ["product demonstrations", "pitching", "client presentations", "sales pitches"]},
+    {"name": "Proposals", "also": ["tenders", "bids", "tender responses", "writing proposals"]},
+    {"name": "Lead generation"},
+    {"name": "Contract management"},
+    {"name": "Product knowledge"},
+    {"name": "Sales reporting"},
+    {"name": "Customer service"},
+    {"name": "Commercial awareness"},
+    {"name": "Communication"},
+    {"name": "Presentation skills"},
+    {"name": "Excel"},
+    {"name": "Market research"},
+    {"name": "Stakeholder management"},
+    {"name": "Driving licence"},
+    {"name": "Problem solving"}
+  ]
+}

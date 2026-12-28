@@ -1,0 +1,41 @@
+{
+  "name": "Project manager",
+  "field": "Business and office",
+  "esco": "project manager",
+  "titles": ["project coordinator", "project co-ordinator", "programme manager", "project lead", "delivery manager", "project officer", "scrum master", "project support officer", "PMO analyst", "senior project manager", "project administrator", "assistant project manager"],
+  "typical_work": [
+    "Plan projects with clear tasks, dates and costs.",
+    "Lead project teams and share out the work.",
+    "Manage budgets, risks and problems.",
+    "Report progress to managers and clients.",
+    "Work with suppliers and agree contracts.",
+    "Deliver projects on time and within budget."
+  ],
+  "skills": [
+    {"name": "Project management", "core": true},
+    {"name": "Project planning", "also": ["project plans", "project plan", "project schedules"], "related": [["Gantt charts", "Gantt chart"]], "core": true},
+    {"name": "Budgeting", "core": true},
+    {"name": "Risk management", "core": true},
+    {"name": "Stakeholder management", "core": true},
+    {"name": "Project delivery", "also": ["delivering projects", "delivered projects", "on time and within budget", "on time and on budget"], "core": true},
+    {"name": "Team leadership", "core": true},
+    {"name": "Reporting", "core": true},
+    {"name": "Agile"},
+    {"name": "Microsoft Project", "also": ["MS Project"], "related": ["Asana", "Trello", "Monday.com", "Smartsheet"]},
+    {"name": "Resource planning"},
+    {"name": "Supplier management"},
+    {"name": "Contract management"},
+    {"name": "Change management"},
+    {"name": "Cost-benefit analysis"},
+    {"name": "Arranging meetings"},
+    {"name": "Jira"},
+    {"name": "Excel"},
+    {"name": "Procurement"},
+    {"name": "Quality assurance"},
+    {"name": "KPIs"},
+    {"name": "Communication"},
+    {"name": "Process improvement"},
+    {"name": "Presentation skills"},
+    {"name": "Health and safety"}
+  ]
+}

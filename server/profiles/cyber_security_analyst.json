@@ -1,0 +1,41 @@
+{
+  "name": "Cyber security analyst",
+  "field": "IT",
+  "esco": "ICT security technician",
+  "titles": ["security analyst", "information security analyst", "SOC analyst", "cybersecurity analyst", "security engineer", "cyber security engineer", "information security officer", "penetration tester", "IT security analyst", "cyber analyst", "security consultant"],
+  "typical_work": [
+    "Monitor security alerts and investigate suspicious activity.",
+    "Respond to security incidents and limit the damage.",
+    "Scan systems for weaknesses and help to fix them.",
+    "Assess risks and advise teams on how to reduce them.",
+    "Write security policies and check that they are followed.",
+    "Train staff to recognise phishing and other threats."
+  ],
+  "skills": [
+    {"name": "Cybersecurity", "core": true},
+    {"name": "SIEM", "also": ["security information and event management"], "related": ["Splunk", ["Microsoft Sentinel", "Azure Sentinel"], "QRadar"], "core": true},
+    {"name": "Incident response", "core": true},
+    {"name": "Vulnerability management", "esco": "identify ICT system weaknesses", "also": ["vulnerability assessment", "vulnerability scanning"], "related": ["Nessus", "Qualys"], "core": true},
+    {"name": "Threat analysis", "esco": "identify security threats", "also": ["threat detection", "threat intelligence", "threat hunting"], "related": ["MITRE ATT&CK"], "core": true},
+    {"name": "Security monitoring", "also": ["SOC", "security operations centre"], "related": ["log analysis"], "core": true},
+    {"name": "Networking", "core": true},
+    {"name": "Risk assessment", "esco": "perform risk analysis", "also": ["risk assessments", "assessing risks", "risk analysis"], "core": true},
+    {"name": "Firewalls"},
+    {"name": "Penetration testing", "also": ["pen testing", "ethical hacking"], "related": ["Kali Linux", "Burp Suite", "Metasploit"]},
+    {"name": "ISO 27001", "also": ["ISO27001"], "related": ["Cyber Essentials", "NIST"]},
+    {"name": "Access management"},
+    {"name": "Phishing", "also": ["phishing emails"], "related": ["security awareness"]},
+    {"name": "Network security"},
+    {"name": "Linux"},
+    {"name": "Python"},
+    {"name": "PowerShell"},
+    {"name": "Microsoft Azure"},
+    {"name": "AWS"},
+    {"name": "Cloud platforms"},
+    {"name": "GDPR"},
+    {"name": "Compliance"},
+    {"name": "Technical documentation"},
+    {"name": "Windows"},
+    {"name": "Policies and procedures"}
+  ]
+}
