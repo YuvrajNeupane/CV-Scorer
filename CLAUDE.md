@@ -234,6 +234,6 @@ When something breaks:
 - [x] Phase 6: Shared panel
 - [x] Phase 7: Chrome extension
 - [x] Phase 8: Word add-in
-- [ ] Phase 9: Easy installation
+- [x] Phase 9: Easy installation
 - [ ] Phase 10: Publish on GitHub
 Git workflow: After each phase passes its test, commit with a clear message and push to GitHub. Never commit anything from the private folder. Ask me before any force push.
