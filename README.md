@@ -1,8 +1,16 @@
 # CV Scorer
 
-CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs entirely on your own computer, so your CV is never uploaded anywhere.
+CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft Word, scores it, and suggests better wording. It runs on your own computer, so your CV is never uploaded anywhere.
 
-> **Status: early development.** The local server, its web page, the Chrome extension and the Word add-in can read and score a CV. Progress is tracked in the [checklist](CLAUDE.md#progress).
+![A CV open in Chrome, with the CV Scorer panel beside it showing a bullet point and a better version](docs/images/chrome.png)
+
+*The CVs in these pictures are invented.*
+
+- [Install on Windows](#install-on-windows)
+- [Use it](#use-it)
+- [If something goes wrong](#if-something-goes-wrong)
+- [Privacy](#privacy)
+- [Known limits](#known-limits)
 
 ## What it does
 
@@ -45,7 +53,7 @@ Your document only changes when you click **Replace**.
 - CV text is not written to logs or saved to disk by the tool.
 - The local server accepts connections only from your own computer, and only from this project's extension and add-in.
 
-You will need an internet connection during setup to download the software and language models.
+You need an internet connection during setup, to download the software and language models. The Word panel also needs one each time it opens, because Word add-ins must load a file from Microsoft. Your CV is not part of either.
 
 ## How it works
 
@@ -66,7 +74,9 @@ You need 64-bit Windows 10 or 11, about 3 GB of free space, or 10 GB with sugges
 3. Open the new folder and double-click **setup.cmd**. Answer its questions, then wait. The downloads can take a while. If you stop it, open it again to continue.
 4. Double-click **start.cmd**. The panel opens in your browser when it is ready. Keep the window open while you use CV Scorer, and close it to stop.
 
-Windows may warn you about files from the internet. You can read both files in Notepad before you open them.
+Windows may warn you about files from the internet. You can read both files in Notepad before you open them. If a window says **Windows protected your PC**, select **More info**, then **Run anyway**.
+
+If you move the folder later, open **setup.cmd** again, and load the Chrome extension again from the new place.
 
 Setup keeps its downloads in this folder, and asks before it installs anything on Windows:
 
@@ -77,8 +87,6 @@ Setup keeps its downloads in this folder, and asks before it installs anything o
 | Ollama and a language model | Asks first, because it is a 4.2 GB download into the folder | Everything except suggested wording still works |
 | Word add-in | Asks first, if you have Word. It makes a security certificate for your computer, and Windows asks you to trust it | Chrome and the web page still work |
 | Node.js | Needed for the Word certificate. If you do not have it, a copy is downloaded into the folder | |
-
-To use the panel, paste your CV or choose a file, add a job description if you have one, and select **Score my CV**. Without a job description, you can choose which field to compare your CV with. The first score after starting can take 30 seconds or more.
 
 ### Chrome extension
 
@@ -100,13 +108,45 @@ The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be runn
 3. The panel reads and scores the document. It does so again about two seconds after you stop typing.
 4. Under a bullet, select **Suggest better wording**, then **Copy** or **Replace**. To undo a replacement, click in the document and press Ctrl+Z.
 
-**Reset** clears the job description, the chosen field and the suggestions, then scores the document again. It never changes your document.
-
 - **Renewing the certificate:** it lasts one year. When it expires, the panel stops opening. Open **setup.cmd** again and say yes to Word, then restart CV Scorer and Word.
 - **Internet connection:** Word add-ins must load a file called `office.js` from Microsoft, so the panel needs a connection to open. Your CV is not sent to Microsoft by this tool.
 - **Repeated lines:** if the same line appears twice, Replace does nothing, because it cannot tell which one you mean.
 
-### Remove
+## Use it
+
+The panel is the same in Chrome, in Word and on the web page that **start.cmd** opens.
+
+1. **Give it your CV.** On the web page, paste it or choose a file. Chrome and Word read the CV that is open.
+2. **Paste the job description**, if you have one, and select **Score my CV**. Without one, you get a general score, and you can choose which field to compare your CV with.
+3. **Read the score.** Red is below 50, amber is 50 to 74, and green is 75 or more. The first score after starting can take 30 seconds or more.
+4. **Look at the full CV check and the missing skills.** Only add a skill if you really have it.
+5. **Improve your bullet points.** Select **Suggest better wording** under one. A suggestion can take a minute. Fill in any parts in [brackets] with your own facts, then use **Copy**, or **Replace** in Word.
+
+| The score | The full CV check |
+|---|---|
+| ![The score, with boxes for the CV and the job description](docs/images/score.png) | ![The four smaller scores, the full CV check and the missing skills](docs/images/checks.png) |
+
+**Reset** clears everything in the panel so that you can start again. In Chrome and Word, it then reads the open CV again. It never changes your document.
+
+## If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| "The local server is not running" | Open **start.cmd** and keep its window open |
+| "Another program is using port 8765" | Restart your computer, then open **start.cmd** again. If you use another Windows account, close CV Scorer there first |
+| Setup says that a part is not ready | Check your internet connection, then open **setup.cmd** again. It only does what is missing |
+| Setup says that the path is too long, or the folder is in OneDrive | Move the folder to a simple place, such as `C:\CV-Scorer`, and open **setup.cmd** again |
+| Chrome shows no **CV** badge | Turn on **Allow access to file URLs** for the extension, then reload the tab. If there is still no badge, select the icon anyway, or choose the file in the panel |
+| Chrome turned the extension off | Turn on **Developer mode** in `chrome://extensions` |
+| **CV Scorer** is not on Word's **Home** tab | Open **setup.cmd** again and say yes to Word. Then close every Word window and open Word again |
+| The Word panel is empty or shows an error | Check that **start.cmd** is running and that you are online, then close and reopen the panel. If it worked for a year and then stopped, [renew the certificate](#word-add-in) |
+| "Not available: Grammar" or "Suggested rewrites" | Open **setup.cmd** again to add that part. The rest works without it |
+| Suggestions are slow | The language model runs on your own processor. Close other large programs, because it needs about 3 GB of free memory |
+| The score looks too low | Check which field your CV is compared with, or paste a real job description |
+
+If this does not help, [open an issue](https://github.com/YuvrajNeupane/CV-Scorer/issues). Describe the problem, but **never post your CV**, because issues are public.
+
+## Remove it
 
 If you set up Word, first open PowerShell in the CV Scorer folder and run this command. It removes the add-in and the certificate:
 
@@ -129,7 +169,7 @@ Then remove the extension from `chrome://extensions` and delete the folder. If s
 - **UK format:** there is no official UK standard for CVs or for ATS software. The checks follow common UK advice, such as two pages at most and no date of birth. Photos are not checked.
 - **CVs on websites:** the extension only checks PDFs opened from your computer by itself. It reads a website, or a PDF on one, only when you click its icon.
 - **Windows accounts:** only one Windows account can use CV Scorer at a time. Close it before you switch to another account.
-- **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself or set it to open with a particular document.
+- **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself.
 
 ## Contributing
 
@@ -192,4 +232,6 @@ To run the tests:
 
 ## Licence
 
-CV Scorer is released under the [MIT licence](LICENSE).
+CV Scorer is released under the [MIT licence](LICENSE). The programs, libraries and models that setup downloads have their own licences, listed in [THIRD-PARTY-LICENCES.md](THIRD-PARTY-LICENCES.md).
+
+CV Scorer is an independent project. It is not made, supported or endorsed by Microsoft or Google.
