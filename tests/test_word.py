@@ -53,6 +53,31 @@ def docx_with_everything():
     return save_docx(document)
 
 
+def with_dead_links(docx_file):
+    """Word leaves links like these when a picture or an add-in's data is lost."""
+    kind = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
+    result = BytesIO()
+    with zipfile.ZipFile(BytesIO(docx_file)) as old, zipfile.ZipFile(result, "w") as new:
+        for name in old.namelist():
+            data = old.read(name)
+            if name.endswith(".rels"):
+                links = (
+                    f'<Relationship Id="dead1" Type="{kind}" Target="NULL"/>'
+                    f'<Relationship Id="dead2" Type="{kind}" Target="../media/lost.png"/>'
+                    f'<Relationship Id="web" Type="{kind}" Target="NULL" TargetMode="External"/>'
+                )
+                data = data.replace(b"</Relationships>", f"{links}</Relationships>".encode())
+            new.writestr(name, data)
+    return result.getvalue()
+
+
+@pytest.mark.parametrize("as_sent", [bytes, as_open_document], ids=["saved", "open"])
+def test_dead_links_are_ignored(as_sent):
+    document = docx_with_everything()
+
+    assert extract(as_sent(with_dead_links(document))) == extract(document)
+
+
 @pytest.fixture
 def client():
     return TestClient(app, base_url=WORD_URL)

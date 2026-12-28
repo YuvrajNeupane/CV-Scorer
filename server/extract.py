@@ -20,6 +20,7 @@ from xml.sax.saxutils import quoteattr
 import docx
 import pdfplumber
 from docx.opc.constants import RELATIONSHIP_TYPE
+from docx.opc.packuri import PackURI
 from docx.oxml.ns import qn
 from lxml import etree
 from pdfminer.pdfdocument import PDFEncryptionError
@@ -403,11 +404,10 @@ def _read_open_document(data: bytes) -> Extraction:
     Word gives its add-ins a single XML text with all the parts of a .docx file.
     Putting them in a .docx in memory means that both are read the same way.
     """
-    parser = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False)
     types = ['<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">']
     package = BytesIO()
     with zipfile.ZipFile(package, "w") as docx_file:
-        for part in etree.fromstring(data, parser):
+        for part in _parse(data):
             name = part.get(f"{{{_FLAT_WORD.decode()}}}name")
             kind = part.get(f"{{{_FLAT_WORD.decode()}}}contentType")
             types.append(f"<Override PartName={quoteattr(name)} ContentType={quoteattr(kind)}/>")
@@ -419,6 +419,41 @@ def _read_open_document(data: bytes) -> Extraction:
     return _read_docx(package.getvalue())
 
 
+def _parse(xml: bytes) -> etree._Element:
+    return etree.fromstring(xml, etree.XMLParser(resolve_entities=False, no_network=True))
+
+
+def _without_dead_links(data: bytes) -> bytes:
+    """Remove links to parts that are not in the file, because python-docx stops at them.
+
+    Word leaves these behind, often to a part called "NULL", for example when a
+    picture is lost.
+    """
+    with zipfile.ZipFile(BytesIO(data)) as package:
+        names = set(package.namelist())
+        repaired = {}
+        for name in names:
+            if not name.endswith(".rels"):
+                continue
+            links = _parse(package.read(name))
+            folder = "/" + name.rpartition("_rels/")[0].rstrip("/")
+            for link in links.findall("{*}Relationship"):
+                if link.get("TargetMode") == "External":
+                    continue
+                if PackURI.from_rel_ref(folder, link.get("Target")).membername not in names:
+                    links.remove(link)
+                    repaired[name] = links
+        if not repaired:
+            return data
+
+        result = BytesIO()
+        with zipfile.ZipFile(result, "w") as new:
+            for name in names:
+                is_repaired = name in repaired
+                new.writestr(name, etree.tostring(repaired[name]) if is_repaired else package.read(name))
+        return result.getvalue()
+
+
 def _read_docx(data: bytes) -> Extraction:
     with zipfile.ZipFile(BytesIO(data)) as package:
         if not any(name.startswith("word/") for name in package.namelist()):
@@ -426,7 +461,7 @@ def _read_docx(data: bytes) -> Extraction:
         if sum(item.file_size for item in package.infolist()) > MAX_UNPACKED_BYTES:
             raise ExtractError(413, "This Word file is too large to read.")
 
-    document = docx.Document(BytesIO(data))
+    document = docx.Document(BytesIO(_without_dead_links(data)))
     reader = _WordReader(document)
     result = Extraction(_tidy(reader.read()))
 

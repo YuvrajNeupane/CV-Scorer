@@ -91,7 +91,7 @@ def test_pictures_hold_no_hidden_details():
 @pytest.mark.parametrize("name", ["README.md", "THIRD-PARTY-LICENCES.md"])
 def test_links_inside_the_project_work(name):
     text = (ROOT / name).read_text(encoding="utf-8")
-    for link in re.findall(r"\]\(([^)]+)\)", text):
+    for link in re.findall(r"\]\(([^)]+)\)", text) + re.findall(r'src="([^"]+)"', text):
         if link.startswith("https://"):
             continue
         file, _, heading = link.partition("#")

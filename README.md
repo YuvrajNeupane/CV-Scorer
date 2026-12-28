@@ -108,6 +108,8 @@ The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be runn
 3. The panel reads and scores the document. It does so again about two seconds after you stop typing.
 4. Under a bullet, select **Suggest better wording**, then **Copy** or **Replace**. To undo a replacement, click in the document and press Ctrl+Z.
 
+<img src="docs/images/word-panel.png" width="320" alt="The panel in Word, with a Copy button and a Replace button under a suggestion">
+
 - **Renewing the certificate:** it lasts one year. When it expires, the panel stops opening. Open **setup.cmd** again and say yes to Word, then restart CV Scorer and Word.
 - **Internet connection:** Word add-ins must load a file called `office.js` from Microsoft, so the panel needs a connection to open. Your CV is not sent to Microsoft by this tool.
 - **Repeated lines:** if the same line appears twice, Replace does nothing, because it cannot tell which one you mean.
