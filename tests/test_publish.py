@@ -1,5 +1,6 @@
 """Checks that this repository is safe and complete to publish."""
 
+import json
 import re
 import struct
 import subprocess
@@ -110,3 +111,10 @@ def test_licence_page_lists_every_library():
         if line and not line.startswith("#"):
             name, version = line.split("==")
             assert f"[{name}](https://pypi.org/project/{name}/{version}/) | {version} |" in page
+
+
+def test_chrome_and_word_have_the_same_version():
+    chrome = json.loads((ROOT / "chrome-extension" / "manifest.json").read_text(encoding="utf-8"))["version"]
+    word = (ROOT / "word-addin" / "manifest.xml").read_text(encoding="utf-8")
+    # Word wants four parts, Chrome takes three.
+    assert f"<Version>{chrome}.0</Version>" in word
