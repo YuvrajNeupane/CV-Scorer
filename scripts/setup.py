@@ -52,7 +52,7 @@ def main() -> None:
     )
     check_space(wants_rewrites and not has_rewrites())
 
-    print("\nPython libraries (about 1.3 GB once unpacked)", flush=True)
+    print("\nInstalling the Python libraries. This can take several minutes.", flush=True)
     if not make_environment():
         raise SystemExit(
             "\nThe Python libraries were not installed, so CV Scorer cannot run yet.\n"
@@ -128,7 +128,7 @@ def make_environment() -> bool:
     if not environment_works():
         return False
     # Only ready-made libraries, because building one needs other programs.
-    options = ["--only-binary=:all:", "--disable-pip-version-check", "--quiet", "--progress-bar=on"]
+    options = ["--only-binary=:all:", "--disable-pip-version-check"]
     lock = str(ROOT / "requirements-lock.txt")
     return subprocess.run([str(PYTHON), "-m", "pip", "install", *options, "-r", lock]).returncode == 0
 
