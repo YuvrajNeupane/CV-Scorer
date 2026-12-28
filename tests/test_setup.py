@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import packages  # noqa: E402
 import setup  # noqa: E402
+import setup_word  # noqa: E402
 import start  # noqa: E402
 
 GB = 1024**3
@@ -213,6 +214,84 @@ def test_damaged_download_is_not_kept(monkeypatch, tmp_path):
     with pytest.raises(SystemExit, match="did not download correctly"):
         packages.install("Test", "https://example.com/a.zip", "0" * 64, tmp_path / "test")
     assert list(tmp_path.iterdir()) == []
+
+
+# --- The Word add-in -------------------------------------------------------
+
+
+@pytest.fixture
+def word(monkeypatch, tmp_path):
+    """Word's settings, in a part of the registry that is only for this test."""
+    import winreg
+
+    base = rf"SOFTWARE\CV Scorer test {os.getpid()}"
+    monkeypatch.setattr(setup_word, "REGISTRY_KEY", rf"{base}\Developer")
+    monkeypatch.setattr(setup_word, "CATALOGS_KEY", rf"{base}\TrustedCatalogs")
+    monkeypatch.setattr(setup_word, "SHARE_URL", str(setup_word.MANIFEST.parent))
+    monkeypatch.setattr(setup_word, "certificate_tool", lambda *arguments: None)
+    state = SimpleNamespace(shared=None, allowed=True, asked=0)
+
+    def run_as_administrator(script, name, path=None, user=None):
+        state.asked += 1
+        if state.allowed:
+            state.shared = path
+        return state.allowed
+
+    def developer_copy():
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, setup_word.REGISTRY_KEY) as key:
+                return winreg.QueryValueEx(key, setup_word.addin_id())[0]
+        except FileNotFoundError:
+            return None
+
+    state.developer_copy = developer_copy
+    monkeypatch.setattr(setup_word, "run_as_administrator", run_as_administrator)
+    monkeypatch.setattr(setup_word, "shared_path", lambda: state.shared)
+    yield state
+    for key in (rf"TrustedCatalogs\{setup_word.CATALOG_ID}", "TrustedCatalogs", "Developer", ""):
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, rf"{base}\{key}".rstrip("\\"))
+        except FileNotFoundError:
+            pass
+
+
+@windows_only
+def test_shared_folder_replaces_the_other_way(word):
+    setup_word.set_up()
+    assert word.developer_copy() == str(setup_word.MANIFEST)
+
+    setup_word.use_shared_folder()
+    assert setup_word.has_catalog() and word.developer_copy() is None
+
+    # Renewing the certificate must not add a second copy, and nothing asks twice.
+    setup_word.set_up()
+    setup_word.use_shared_folder()
+    assert word.developer_copy() is None and word.asked == 1
+
+
+@windows_only
+def test_nothing_changes_if_the_user_says_no(word):
+    setup_word.set_up()
+    word.allowed = False
+
+    with pytest.raises(SystemExit, match="nothing was changed"):
+        setup_word.use_shared_folder()
+    assert not setup_word.has_catalog() and word.developer_copy()
+
+
+@windows_only
+def test_remove_undoes_the_shared_folder(word):
+    setup_word.use_shared_folder()
+    setup_word.remove()
+
+    assert not setup_word.has_catalog() and word.shared is None
+
+
+def test_shared_folder_holds_nothing_private():
+    folder = setup_word.MANIFEST.parent
+
+    names = {path.name for path in folder.iterdir()} - {".gitkeep"}
+    assert names == {"icons", "index.html", "manifest.xml", "page.js"}
 
 
 # --- Starting --------------------------------------------------------------

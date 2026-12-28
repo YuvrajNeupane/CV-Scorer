@@ -112,6 +112,7 @@ The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be runn
 
 - **Renewing the certificate:** it lasts one year. When it expires, the panel stops opening. Open **setup.cmd** again and say yes to Word, then restart CV Scorer and Word.
 - **Internet connection:** Word add-ins must load a file called `office.js` from Microsoft, so the panel needs a connection to open. Your CV is not sent to Microsoft by this tool.
+- **Shared folder:** you can also let Word install the add-in from a shared folder, as Microsoft describes for [testing add-ins](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/create-a-network-shared-folder-catalog-for-task-pane-and-content-add-ins). It needs administrator rights. Run `.venv\Scripts\python scripts\setup_word.py --shared-folder` in PowerShell and select **Yes**. Then restart Word and, once, select **Home** > **Add-ins** > **More Add-ins** (or **Advanced**) > **SHARED FOLDER** > **CV Scorer** > **Add**. Only your account can open the folder, and the firewall stays as it was. If you move the CV Scorer folder, run the command again.
 - **Repeated lines:** if the same line appears twice, Replace does nothing, because it cannot tell which one you mean.
 
 ## Use it
@@ -150,7 +151,7 @@ If this does not help, [open an issue](https://github.com/YuvrajNeupane/CV-Score
 
 ## Remove it
 
-If you set up Word, first open PowerShell in the CV Scorer folder and run this command. It removes the add-in and the certificate:
+If you set up Word, first open PowerShell in the CV Scorer folder and run this command. It removes the add-in, the certificate and the shared folder, if you use one:
 
 ```powershell
 .venv\Scripts\python scripts\setup_word.py --remove
