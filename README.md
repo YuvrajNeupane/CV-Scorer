@@ -6,11 +6,27 @@ CV Scorer is a free, open-source tool that reads your CV in Chrome or Microsoft 
 
 *The CVs in these pictures are invented.*
 
+- [Why local?](#why-local)
 - [Install on Windows](#install-on-windows)
 - [Use it](#use-it)
 - [If something goes wrong](#if-something-goes-wrong)
 - [Privacy](#privacy)
 - [Known limits](#known-limits)
+- [Roadmap](#roadmap)
+
+## Why local?
+
+Most online CV checkers upload your CV to their own servers to score it. CV Scorer works differently:
+
+- **Your CV is never sent anywhere.** It is read and scored on your own computer. [Privacy](#privacy) lists the few times that the tool uses the internet.
+- **No sign-up.** There is no account, and nobody asks for your email address.
+- **Free.** There is no paid version, and the code is open source under the MIT licence.
+- **The score is inside Word.** It updates while you edit your CV, so you do not need to upload a new copy after each change.
+
+## Roadmap
+
+- **Planned:** macOS support, for both Chrome and Word. At the moment, CV Scorer needs Windows.
+- **Idea for the future:** scoring a LinkedIn profile as well as a CV. No work on this has started.
 
 ## What it does
 
