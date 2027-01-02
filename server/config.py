@@ -28,17 +28,32 @@ ALLOWED_ORIGINS = [
 # Raise this here and in panel-src/src/server.ts when the panel needs something
 # new from the server. A server that was left open during an update then gives a
 # clear message instead of answers that the panel cannot read.
-VERSION = "6"
+VERSION = "9"
 
 # The web page where a CV can be uploaded and scored.
 PANEL_PATH = Path(__file__).resolve().parent.parent / "panel"
 WORD_PATH = PANEL_PATH.parent / "word-addin"
+
+# The scores that were checked, without the CV or the job description. It opens in Excel.
+HISTORY_PATH = PANEL_PATH.parent / "history" / "scores.csv"
+
+# The longest name of a CV, a role or a job to save.
+MAX_NAME_CHARACTERS = 200
+
+# The most checks that /history returns, newest last.
+MAX_HISTORY = 500
+
+# The same score again within this time is the same check.
+SAME_CHECK_MINUTES = 30
 
 # The largest file that can be sent to /extract.
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 # The most text that can be sent to /detect or /score.
 MAX_TEXT_BYTES = 1024 * 1024
+
+# The largest web page that the extension can send to /job-page.
+MAX_PAGE_BYTES = 2 * 1024 * 1024
 
 # The longest CV or job description to score, about 20 pages.
 MAX_SCORE_CHARACTERS = 60_000
@@ -66,6 +81,10 @@ MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "all-MiniLM-L6-
 # How much each part counts towards the total out of 100. A part that is not
 # available is left out, and the others are scaled up to fill its place.
 WEIGHTS = {"job_match": 50, "writing": 25, "ats_format": 15, "grammar": 10}
+
+# How much following the custom of a chosen country counts, next to the weights
+# above. Without a country, this part is left out.
+COUNTRY_WEIGHT = 15
 
 # Within the job match: skills found, and similarity of meaning.
 SKILLS_SHARE = 35

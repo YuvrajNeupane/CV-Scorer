@@ -31,13 +31,16 @@ Most online CV checkers upload your CV to their own servers to score it. CV Scor
 ## What it does
 
 - **Show which of 39 common UK roles your CV fits best**, and score it out of 100 for that role. You can choose another role.
-- **Match your CV with a job**, from a link or a pasted description, with a separate score for that job.
-- **Explain every point.** Select one of the four smaller scores to see what earned points and what lost them.
+- **Match your CV with a job**, from a job page that is open in Chrome, a link or a pasted description, with a separate score for that job.
+- **Score your CV for a country.** Type a country, such as India or Ireland. You see what employers there expect as a list, and your CV gets points for following it. There are 35: the UK, the 27 EU countries, Iceland, Norway, Switzerland, India, the United States, Canada and Australia.
+- **Say which country a job is in**, from its description, and offer to check your CV for that country.
+- **Explain every point.** Select one of the smaller scores to see what earned points and what lost them.
 - **Show missing skills**, marked as required or nice to have. Only add a skill if you really have it.
 - **Show the job's own words** for skills that your CV already has under another name, such as "Entra ID" for "Azure AD".
 - **Suggest stronger bullet points**, showing the old and new versions with a score for each.
-- **Check grammar** in British English.
+- **Check grammar** in British English, or with American, Canadian or Australian spelling if you choose that country.
 - **Check each part of your CV**: name, contact details, sections, job dates, skills and tools, UK conventions, and stock phrases that sound AI-written. This is advice and does not change the score.
+- **Keep a history of your scores** on your computer, as a table and a chart, so that you can see how your CV changes for each role and country.
 - **Warn about layout problems**, such as columns, tables or scanned pages, that can stop software reading your CV properly.
 
 You will see the same panel, and the same score for the same text, in Chrome and in Word. In Word you can replace a line with one click. In Chrome you can copy the suggestion.
@@ -52,14 +55,26 @@ You will see the same panel, and the same score for the same text, in Chrome and
 | Writing | 25 | How strong your bullet points are |
 | ATS format | 15 | Readable text, standard headings and a simple layout |
 | Grammar | 10 | Errors relative to the length of the CV |
+| Country, only if you choose one | 15 more | Length, photo, personal details and, in some countries, a line about personal data |
 
 - The same CV and job description always give the same score. A language model never chooses the number.
 - Repeating a keyword earns nothing extra.
+- With a country, the five parts are scaled so that the total is still out of 100. Without one, the score has four parts.
 - The points in each part add up to the total. If grammar is not available, the other parts share its points.
 - The fit for a role, in percent, is the same as its Role match.
 - The **My CV** score has no job description to go by, so it is less reliable than a **Job match** score. There are 39 roles in nine fields: data; IT; software; business and office; finance; marketing, sales and retail; hospitality; health, care and education; and logistics.
 - The panel shows at most five roles, and only those with a fit of 70% or more. If there is none, it shows the closest one and says that your CV is not a strong fit yet.
 - A small model on your computer picks the likely roles, and common job titles count too. “Reporting analyst”, for example, counts as data analyst. The percentage comes from skills and similarity of meaning, never from the large language model, so the same CV always gets the same roles.
+
+## About the countries
+
+**ATS software is much the same everywhere. What differs between countries is custom**, such as a photo, a date of birth and the number of pages. The country changes only its own part of the score and the spelling check. Your skills, bullets and ATS format count the same everywhere.
+
+- Each country shows the page that its rules come from. Most are from [EURES](https://eures.europa.eu/living-and-working/living-and-working-conditions_en), the EU's job service. Others are from a government or university careers page. No official page was found for India, so its rules are common advice from career websites, and the panel says so.
+- Where a page says nothing about a photo or a date of birth, the panel says that too, and no points are lost.
+- In countries where a photo or a date of birth is usual, leaving it out costs no points. It is your choice.
+- The rules are in [`server/countries.json`](server/countries.json). They were read in January 2027. Employers differ, so what the job advert asks for always comes first.
+- This is about the CV only. It does not say whether you may work in a country.
 
 ## About the suggestions
 
@@ -76,7 +91,9 @@ Your document only changes when you click **Replace**.
 
 - Your CV text stays on your computer. There are no analytics and no cloud services.
 - **Opening a job link uses the internet.** If you paste a link and select **Match with my CV**, your computer opens that one page, as a browser would, so the website can see your internet address. Your CV is not sent. To stay offline, paste the job description instead.
+- **Reading an open job page stays on your computer.** The extension reads a website only when you select its icon. It sends the page to the local server, not to the internet, and does not save it.
 - CV text is not written to logs or saved to disk by the tool.
+- **Your score history stays on this computer**, in `history/scores.csv` in the CV Scorer folder. It holds the date, the scores, the role, the country, the job's title and the name of the CV's file, never the text of the CV or the job. You can open it in Excel or delete it. Git ignores it.
 - The local server accepts connections only from your own computer, and only from this project's extension and add-in.
 
 You need an internet connection during setup, to download the software and language models. The Word panel also needs one each time it opens, because Word add-ins must load a file from Microsoft. Your CV is not part of either. After that, only opening a job link uses the internet.
@@ -125,6 +142,8 @@ The extension needs Chrome 116 or later, and **start.cmd** to be running. Chrome
 
 Open a CV saved as a PDF in Chrome. The icon shows a **CV** badge. Select it to open the panel and see the score. If you change the CV and save it again, reload the tab.
 
+To compare it with a job, open the job in another tab, such as on LinkedIn or Indeed, and select the icon there too. Keep the CV's tab and its panel open, so that the new panel can use the same CV. Otherwise, it asks you for the CV.
+
 ### Word add-in
 
 The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be running. If you said no to Word during setup, open **setup.cmd** again.
@@ -144,11 +163,15 @@ The add-in needs Word for Microsoft 365 on Windows, and **start.cmd** to be runn
 The panel is the same in Chrome, in Word and on the web page that **start.cmd** opens.
 
 1. **Give it your CV.** Chrome and Word read the CV that is open. On the web page, paste it or choose a file, then select **Score my CV**. The first score after starting can take 30 seconds or more.
-2. **My CV** shows the roles that your CV fits well, and scores it for the best one. Select another role, or choose any of the 39 from the list, to score it for that. Red is below 50, amber is 50 to 74, and green is 75 or more. **What is wrong** names the missing skills and tasks, and the bullets with each problem. Select **Improve** next to a message to see only those bullets. Select one of the four smaller scores to see all of its points. The full CV check and any spelling mistakes are below.
-3. **Job match** compares your CV with one job. Paste a link or the whole description, or choose a file, then select **Match with my CV**. Many job sites, such as LinkedIn and Indeed, block links or ask you to log in. The tool does not get around that, so paste the description instead.
-4. **Bullets** lists every bullet point about your work, with a score out of 10. Select **Improve** to ask for a better version, which can take a minute. If Ollama or its language model is missing, a message under the bullet says so. For bullets that start with the same word or with a weak verb, the panel also offers up to five other verbs. They come from a fixed list and need no Ollama. Choose one only if it says what you really did. Fill in the yellow parts with your own facts, then use **Copy**, or **Replace** in Word.
+2. **Country**, at the top of **My CV**, is optional. Type the first letters, such as “ind” for India, and select the country, or type its whole name. To change it, search for another country in the box beside it. To score without a country, select **No country** at the end of the list. The country's rules appear as a list that says what to change. In Word, the list and the score are updated while you edit.
+3. **My CV** shows the roles that your CV fits well, and scores it for the best one. Select another role, or choose any of the 39 from the list, to score it for that. Red is below 50, amber is 50 to 74, and green is 75 or more. **What is wrong** names the missing skills and tasks, and the bullets with each problem. Select **Improve** next to a message to see only those bullets. Select one of the smaller scores to see all of its points. The full CV check and any spelling mistakes are below.
+4. **Job match** compares your CV with one job. In Chrome, open the job and select the CV Scorer icon. The panel reads the description from the page, even if you had to log in to see it. For the next job, open it and select the icon again. Select **Change job** to see or correct the text that was read. If it is wrong, select the description on the page with your mouse, then select the icon. You can also paste a link or the whole description, or choose a file, then select **Match with my CV**. A message that holds one link, such as a shared job, works too. Some job sites, such as Indeed, IrishJobs and Glassdoor, block links, and LinkedIn does at times. The tool does not get around that, so open the page in Chrome, then copy and paste it. If the description says where the job is, the panel names the country, and one button checks your CV for it.
+5. **Bullets** lists every bullet point about your work, with a score out of 10. Select **Improve** to ask for a better version, which can take a minute. If Ollama or its language model is missing, a message under the bullet says so. For bullets that start with the same word or with a weak verb, the panel also offers up to five other verbs. They come from a fixed list and need no Ollama. Choose one only if it says what you really did. Fill in the yellow parts with your own facts, then use **Copy**, or **Replace** in Word.
+6. **History** shows every score that you checked: when, for which role, country and job, and how much. A chart compares the scores for the same role and country, and the last score and the one now are at the top of the panel. A score is added a few seconds after it stops changing.
 
-![The three tabs: My CV, Job match and Bullets](docs/images/tabs-light.png)
+![The My CV, Job match and Bullets tabs](docs/images/tabs-light.png)
+
+*The pictures are from version 1.1.0, before the country box and the **History** tab were added.*
 
 The panel is light or [dark](docs/images/tabs-dark.png), like Windows or Chrome.
 
@@ -168,7 +191,8 @@ The panel is light or [dark](docs/images/tabs-dark.png), like Windows or Chrome.
 | The Word panel is empty or shows an error | Check that **start.cmd** is running and that you are online, then close and reopen the panel. If it worked for a year and then stopped, [renew the certificate](#word-add-in) |
 | "Not available: Grammar" or "Better wording" | Open **setup.cmd** again to add that part. The rest works without it |
 | Suggestions are slow | The language model runs on your own processor. Close other large programs, because it needs about 3 GB of free memory |
-| A job link does not work | The site blocks other programs, needs a login, or shows the job in a way that cannot be read. Paste the description instead |
+| A job link does not work | The site blocks other programs, needs a login, or shows the job in a way that cannot be read. Open the job in Chrome and select the CV Scorer icon, or paste the description |
+| The panel reads the wrong job or text | Wait until the job has loaded, select its description with your mouse, then select the CV Scorer icon again |
 | The score looks too low | Check which role is selected under **My CV**, or match your CV with a real job |
 
 If this does not help, [open an issue](https://github.com/YuvrajNeupane/CV-Scorer/issues). Describe the problem, but **never post your CV**, because issues are public.
@@ -193,7 +217,13 @@ Then remove the extension from `chrome://extensions` and delete the folder. If s
 - **Grammar:** unknown words that look like names or tools are not reported, so a misspelt name or tool will be missed. So will some wrong words that are real words, such as "there" for "their".
 - **Suggested rewrites:** a suggestion that adds a fact is refused, so some bullets get none. The check compares words, not meaning, so always read a suggestion before you use it.
 - **AI-written text:** no tool can prove who wrote a CV. This one only lists stock phrases that are common in AI-written text, and people use them too.
-- **UK format:** there is no official UK standard for CVs or for ATS software. The checks follow common UK advice, such as two pages at most and no date of birth. Photos are not checked.
+- **UK format:** there is no official UK standard for CVs or for ATS software. Without a country, the checks follow common UK advice, such as two pages at most and no date of birth.
+- **Length:** the number of pages is worked out from the number of words, about 500 on a page, because Word does not tell an add-in how many pages there are.
+- **Photos:** the tool sees that there is a picture about the size of a photo, but not what it shows. A logo of that size counts too. Pasted text is not checked.
+- **Languages:** the tool reads CVs in English only. For a CV in another language, use the list of rules, not the score.
+- **Job links:** in January 2027, job pages on Reed, jobs.ch, Greenhouse and Ashby could be read from a link. Indeed, Glassdoor, Seek, IrishJobs, Jobs.ie, Totaljobs and Stepstone blocked it, and LinkedIn did at times. This can change.
+- **Country of a job:** the tool looks for places and currencies in the description. If it names several countries, the panel does not guess.
+- **Suggested wording** stays in British English for every country.
 - **CVs on websites:** the extension only checks PDFs opened from your computer by itself. It reads a website, or a PDF on one, only when you click its icon.
 - **Windows accounts:** only one Windows account can use CV Scorer at a time. Close it before you switch to another account.
 - **Opening the panel:** Chrome shows a badge when it detects a CV, but you click to open the panel. In Word, you open the panel yourself.
@@ -253,6 +283,12 @@ To run the tests:
 
 ```powershell
 .venv\Scripts\python -m pytest
+```
+
+The tests for the panel need Node.js:
+
+```powershell
+node --test tests/*.mjs
 ```
 
 **Never commit a real CV.** Test files must use invented people, employers and contact details. Keep your own CV in a folder called `private/`, which Git ignores.

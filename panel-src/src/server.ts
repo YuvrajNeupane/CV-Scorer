@@ -1,9 +1,17 @@
 // Everything the panel says to the local server, and the shape of each answer.
+import type { Country } from "@/countries"
+import type { Advice, JobCountry } from "@/CountryPicker"
 import type { Choice as RoleChoice, Finding, Keyword, Opening, Part, Problem, Role } from "@/CvPanel"
 
 export type Note = { code: string; message: string }
-/** A CV and its layout warnings, or null if the layout is unknown because it was pasted. */
-export type Cv = { name: string; text: string; warnings: Note[] | null }
+/** A CV and what its file looks like, or null for that if it is unknown because the text was pasted. */
+export type Cv = { name: string; text: string; warnings: Note[] | null; hasPicture: boolean | null }
+
+/** A job description that was open in Chrome. */
+export type JobPage = { title: string; text: string; place: string }
+
+/** The same text that a user would paste. The server takes the last line of it only for the country. */
+export const jobText = ({ title, text, place }: JobPage) => `${title}\n${text}${place ? `\nJob location: ${place}` : ""}`
 
 export type Result = {
   total: number
@@ -19,6 +27,9 @@ export type Result = {
   bullets: { text: string; score: number; checks: { name: string; points: number; out_of: number }[] }[]
   grammar_issues: { text: string; message: string; suggestions: string[]; line: string }[]
   checks: Check[]
+  country: Advice | null // the rules of the country that was chosen
+  countries: Country[]
+  job_country: JobCountry | null
   warnings: Note[]
   unavailable: Note[]
 }
@@ -31,7 +42,7 @@ type Health = { version?: string; grammar: string; ollama: string }
 const SERVER = location.protocol === "chrome-extension:" ? "http://127.0.0.1:8765" : ""
 
 // The same as in server/config.py. A server that was left open during an update has an older one.
-const VERSION = "6"
+const VERSION = "9"
 const OUTDATED =
   "CV Scorer was updated, but the old version is still running. Close the CV Scorer window, open start.cmd again, then try again."
 
@@ -58,7 +69,14 @@ export async function checkVersion() {
 
 export const sendJson = <T>(path: string, body: object) => send<T>(path, JSON.stringify(body))
 
-export type Extraction = { text: string; warnings: Note[] | null }
+type Answer = { text: string; warnings: Note[]; has_picture: boolean }
+export type Extraction = Omit<Cv, "name">
+
+/** Send a file, or what is open in Word, and return its text and what it looks like. */
+export async function extract(data: BodyInit): Promise<Extraction> {
+  const { text, warnings, has_picture: hasPicture } = await send<Answer>("/extract", data)
+  return { text, warnings, hasPicture }
+}
 
 /** Return a file's text, and its layout warnings if the layout can be checked. */
 export async function readFile(file: File): Promise<Extraction> {
@@ -68,8 +86,8 @@ export async function readFile(file: File): Promise<Extraction> {
   } catch {
     throw new Error("This file could not be read. Choose it again.")
   }
-  if (file.name.toLowerCase().endsWith(".txt")) return { text: new TextDecoder().decode(data), warnings: null }
-  return send<Extraction>("/extract", data)
+  if (file.name.toLowerCase().endsWith(".txt")) return { text: new TextDecoder().decode(data), warnings: null, hasPicture: null }
+  return extract(data)
 }
 
 /** Say what is starting or missing, and whether that may change soon. */

@@ -1,6 +1,6 @@
-"""Read a job description from a link that the user gave.
+"""Read a job description from a link, or from a page that the user has open.
 
-This is the only part of CV Scorer that opens a website. It loads that one page
+read_job_link() is the only part of CV Scorer that opens a website. It loads that one page
 and nothing else, and it never has the CV, so it cannot send it anywhere.
 
 The server runs inside the user's own network, so a link could point to a
@@ -22,11 +22,12 @@ from html import unescape
 from html.parser import HTMLParser
 from queue import Empty, Queue
 from threading import Thread
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import parse_qs, quote, urljoin, urlsplit
 
 import truststore
 
 from server import config
+from server.countries import country_name
 
 MOST_SECONDS = 10  # for everything, including redirects
 MOST_BYTES = 2 * 1024 * 1024
@@ -35,10 +36,13 @@ MOST_ADDRESSES = 4  # to try, if a website has several
 PORTS = {"http": 80, "https": 443}
 
 MOST_TITLE_CHARACTERS = 80
+MOST_PLACE_CHARACTERS = 200
 FEWEST_WORDS = 60  # a job description is longer than a login or cookie page
 FEWEST_SIGNS = 3
 
 PASTE = "Paste the job description instead."
+# A page that only a person's browser can open can still be copied from there.
+OPEN_IT = "Open the link in Chrome, press Ctrl+A and Ctrl+C there, then paste it here."
 
 _HEADERS = {
     "User-Agent": "CV-Scorer/1.0",
@@ -53,6 +57,7 @@ _HEADERS = {
 class Job:
     title: str
     text: str
+    place: str = ""  # such as "Dublin, Ireland", if the page says so in a standard form
 
 
 class LinkError(Exception):
@@ -61,14 +66,40 @@ class LinkError(Exception):
 
 def read_job_link(url: str) -> Job:
     """Load one page and return the job description in it."""
-    kind, page = _load(url.strip())
+    kind, page = _load(_job_address(url.strip()))
     job = Job("", page) if kind == "text/plain" else _find_job(page)
     if not _looks_like_job(job.text):
-        raise LinkError(f"No job description was found on this page. It may need a login. {PASTE}")
-    return Job(job.title[:200], job.text[: config.MAX_SCORE_CHARACTERS - 300])
+        raise LinkError(f"No job description was found on this page. It may need a login. {OPEN_IT}")
+    return Job(job.title[:200], job.text[: config.MAX_SCORE_CHARACTERS - 500], job.place)
+
+
+def read_job_page(html: str) -> Job:
+    """Return the job description in a page that Chrome has open. This opens nothing."""
+    job = _find_job(html)
+    if not _looks_like_job(job.text):
+        raise LinkError(f"No job description was found on this page. {PASTE}")
+    return Job(job.title[:200], job.text[: config.MAX_SCORE_CHARACTERS - 500], job.place)
 
 
 # --- Loading the page ------------------------------------------------------
+
+
+def _job_address(url: str) -> str:
+    """Return the address of the one job that a LinkedIn link is about.
+
+    A link copied from a list of jobs opens the whole list, which needs a login.
+    The job's own page is public. Other links stay as they are.
+    """
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return url  # _load() explains it
+    if parts.scheme not in PORTS or not (host == "linkedin.com" or host.endswith(".linkedin.com")):
+        return url
+    in_path = re.search(r"/jobs/view/(?:[^/]*-)?(\d{6,})/?$", parts.path)
+    number = in_path[1] if in_path else parse_qs(parts.query).get("currentJobId", [""])[0]
+    return f"https://www.linkedin.com/jobs/view/{number}/" if re.fullmatch(r"[0-9]{6,}", number) else url
 
 
 def _load(url: str) -> tuple[str, str]:
@@ -217,7 +248,7 @@ def _secure(sock: socket.socket, host: str, deadline: float) -> ssl.SSLSocket:
 
 def _read(response: http.client.HTTPResponse, deadline: float) -> tuple[str, str]:
     if response.status in (401, 402, 403, 407, 429, 451, 503, 999):
-        raise LinkError(f"This website does not let other programs read the page. {PASTE}")
+        raise LinkError(f"This website does not let other programs read the page. {OPEN_IT}")
     if response.status in (404, 410):
         raise LinkError(f"This page does not exist any more. Check the link. {PASTE}")
     if response.status != 200:
@@ -260,6 +291,10 @@ _BLOCKS = {"p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6
            "section", "article", "main", "dt", "dd", "table", "blockquote", "hr"}  # fmt: skip
 
 
+# LinkedIn puts the description in a box with this name, among many other jobs.
+_ADVERT = "show-more-less-html__markup"
+
+
 class _Page(HTMLParser):
     """Collects the visible text of a page, its headings and its job data."""
 
@@ -267,11 +302,13 @@ class _Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.everything: list[str] = []
         self.main: list[str] = []
+        self.advert: list[str] = []
         self.headings: list[str] = []
         self.name: list[str] = []
         self.data: list[str] = []
         self._skipping: list[str] = []
         self._in_main = 0
+        self._in_advert = 0  # how many boxes deep
         self._inside = ""  # "h1", "title" or "data"
 
     def handle_starttag(self, tag, attributes):
@@ -287,6 +324,8 @@ class _Page(HTMLParser):
             self._skipping.append(tag)
         if tag in ("main", "article"):
             self._in_main += 1
+        if tag == "div" and (self._in_advert or _ADVERT in (dict(attributes).get("class") or "")):
+            self._in_advert += 1
         if tag in _BLOCKS:
             self._write("\n• " if tag == "li" else "\n")
 
@@ -299,6 +338,8 @@ class _Page(HTMLParser):
                 pass
         if tag in ("main", "article"):
             self._in_main = max(0, self._in_main - 1)
+        if tag == "div":
+            self._in_advert = max(0, self._in_advert - 1)
         if tag in _BLOCKS and tag != "br":
             self._write("\n")
 
@@ -316,6 +357,8 @@ class _Page(HTMLParser):
             self.everything.append(text)
             if self._in_main:
                 self.main.append(text)
+            if self._in_advert:
+                self.advert.append(text)
 
 
 def _parse(html: str) -> _Page:
@@ -337,10 +380,25 @@ def _find_job(html: str) -> Job:
         for item in _items(block):
             text = _tidy(_parse(unescape(str(item.get("description", "")))).everything)
             if len(text.split()) >= FEWEST_WORDS:
-                return Job(_line(str(item.get("title", ""))), text)
-    main = _tidy(page.main)
-    text = main if _looks_like_job(main) else _tidy(page.everything)
+                return Job(_line(str(item.get("title", ""))), text, _place(item))
+    likely = (_tidy(page.advert), _tidy(page.main))
+    text = next(filter(_looks_like_job, likely), None) or _tidy(page.everything)
     return Job(_find_title(page), text)
+
+
+def _place(item: dict) -> str:
+    """Return where the job is, from the standard form that search engines read."""
+    places = item.get("jobLocation")
+    names = []
+    for place in places if isinstance(places, list) else [places]:
+        address = place.get("address") if isinstance(place, dict) else None
+        if not isinstance(address, dict):
+            continue
+        country = address.get("addressCountry") or ""
+        country = country.get("name") or "" if isinstance(country, dict) else country
+        town = address.get("addressLocality") or ""
+        names.append(", ".join(filter(None, [_line(str(town)), country_name(_line(str(country)))])))
+    return "; ".join(dict.fromkeys(filter(None, names)))[:MOST_PLACE_CHARACTERS]
 
 
 def _find_title(page: _Page) -> str:

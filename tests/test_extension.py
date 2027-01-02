@@ -63,6 +63,13 @@ def test_extension_contacts_only_the_local_server():
     assert f"connect-src 'self' {SERVER};" in (EXTENSION / "index.html").read_text(encoding="utf-8")
 
 
+def test_websites_are_only_read_after_a_click():
+    """Only files from this computer are checked by themselves."""
+    text = (EXTENSION / "background.js").read_text(encoding="utf-8")
+    assert len(re.findall(r"\bcheck\(", text)) == 3  # where it is defined, and two uses
+    assert len(re.findall(r"if \([^\n]*isLocalPdf\(tab\.url\)\) check\(", text)) == 2
+
+
 def test_extension_stores_nothing():
     text = (EXTENSION / "background.js").read_text(encoding="utf-8")
     assert not re.search(r"storage|indexedDB|console\.", text)

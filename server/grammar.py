@@ -50,7 +50,7 @@ def score(cv_text: str, issues: list[Issue]) -> float:
     return max(0.0, 100 - ERROR_COST * len(issues) * 100 / words)
 
 
-def check(cv_text: str) -> list[Issue] | None:
+def check(cv_text: str, language: str = "en-GB") -> list[Issue] | None:
     """List the mistakes in a CV, or return None if LanguageTool is unavailable."""
     port = languagetool.start()
     if port is None:
@@ -59,7 +59,7 @@ def check(cv_text: str) -> list[Issue] | None:
     # The empty lines keep one bullet from being read as part of the next.
     text = "\n\n".join(lines)
     try:
-        matches = _matches(port, text)
+        matches = _matches(port, text, language)
     except (OSError, ValueError) as error:
         logger.warning("The grammar check failed: %s", type(error).__name__)
         return None
@@ -157,15 +157,15 @@ def _command(port: int) -> processes.Command:
 
 
 @lru_cache(maxsize=4)
-def _matches(port: int, text: str) -> list[dict]:
+def _matches(port: int, text: str, language: str) -> list[dict]:
     """Check a text once, although the panel scores it for a role and for a job."""
-    return _ask(port, text, CHECK_SECONDS)
+    return _ask(port, text, CHECK_SECONDS, language)
 
 
-def _ask(port: int, text: str, seconds: float) -> list[dict]:
+def _ask(port: int, text: str, seconds: float, language: str = "en-GB") -> list[dict]:
     data = urllib.parse.urlencode(
         {
-            "language": "en-GB",
+            "language": language,
             "text": text,
             "disabledCategories": _SKIP_CATEGORIES,
             "disabledRules": _SKIP_RULES,

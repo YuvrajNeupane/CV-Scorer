@@ -114,10 +114,10 @@ def test_grammar_is_left_out_and_the_rest_scaled_up(monkeypatch):
 
 
 def test_grammar_mistakes_lower_the_total(monkeypatch):
-    monkeypatch.setattr(grammar, "check", lambda text: [])
+    monkeypatch.setattr(grammar, "check", lambda text, language="en-GB": [])
     clean = score(cv(), ANALYST_JOB)
     issue = grammar.Issue("teh", "Possible spelling mistake", ["the"], "teh report")
-    monkeypatch.setattr(grammar, "check", lambda text: [issue] * 3)
+    monkeypatch.setattr(grammar, "check", lambda text, language="en-GB": [issue] * 3)
     poor = score(cv(), ANALYST_JOB)
 
     assert (clean.sub_scores["grammar"], poor.sub_scores["grammar"]) == (100, 70)

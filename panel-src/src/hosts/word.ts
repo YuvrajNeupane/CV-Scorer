@@ -1,5 +1,5 @@
 // Only for Word: the CV is the open document, and a line of it can be replaced.
-import { send, type Extraction } from "@/server"
+import { extract } from "@/server"
 import type { Host } from "."
 import { watchText } from "./watchText"
 
@@ -32,8 +32,7 @@ export function wordHost(): Host {
         throw new Error("Word could not read this document. Select the refresh icon to try again.")
       }
       try {
-        const { text, warnings } = await send<Extraction>("/extract", xml)
-        return { name: documentName(), text, warnings, isCv: true }
+        return { name: documentName(), ...(await extract(xml)), isCv: true }
       } catch (problem) {
         known = null
         throw problem

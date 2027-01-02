@@ -1,3 +1,4 @@
+import base64
 import logging
 import zipfile
 from io import BytesIO
@@ -6,9 +7,12 @@ import docx
 import pytest
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
+from docx.shared import Pt
 
 from make_files import (
     CV_LINES,
+    PAGE_HEIGHT,
+    PAGE_WIDTH,
     add_content_control,
     add_text_box,
     column,
@@ -392,3 +396,37 @@ def test_errors_and_logs_never_contain_cv_text(monkeypatch, caplog):
     assert "ValueError" in caplog.text
     assert "Morgan" not in caplog.text + caught.value.message
     assert caught.value.__cause__ is None
+
+
+# --- Photos ----------------------------------------------------------------
+
+
+def picture(width, height):
+    return b"q %d 0 0 %d 60 700 cm BI /W 1 /H 1 /CS /G /BPC 8 ID \x80 EI Q" % (width, height)
+
+
+@pytest.mark.parametrize(
+    "size, is_photo",
+    [((90, 110), True), ((12, 12), False), ((400, 60), False), ((PAGE_WIDTH, PAGE_HEIGHT), False), (None, False)],
+)
+def test_photo_in_a_pdf_is_noticed(size, is_photo):
+    page = column(50, 200, CV_LINES) + ([picture(*size)] if size else [])
+
+    assert extract(make_pdf(page)).has_picture is is_photo
+
+
+@pytest.mark.parametrize("size, is_photo", [((90, 110), True), ((12, 12), False), ((400, 60), False)])
+@pytest.mark.parametrize("place", ["text", "header"])
+def test_photo_in_a_word_file_is_noticed(size, is_photo, place):
+    image = BytesIO(
+        base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="
+        )
+    )
+    document = docx.Document()
+    for line in CV_LINES:
+        document.add_paragraph(line)
+    container = document if place == "text" else document.sections[0].header
+    container.add_paragraph().add_run().add_picture(image, Pt(size[0]), Pt(size[1]))
+
+    assert extract(save_docx(document)).has_picture is is_photo

@@ -40,8 +40,13 @@ class Check:
 
 
 def check_cv(
-    cv_text: str, skills: set[str], bullets: list[Bullet], layout_warnings: list[str] | None
+    cv_text: str,
+    skills: set[str],
+    bullets: list[Bullet],
+    layout_warnings: list[str] | None,
+    uk_format: bool = True,
 ) -> list[Check]:
+    """Check a CV. The UK format is left out when the user chose a country, which has its own rules."""
     lines = [line.strip() for line in cv_text.splitlines() if line.strip()]
     found = headings(lines)
     return [
@@ -52,8 +57,7 @@ def check_cv(
         _skills(skills),
         _bullet_openings(bullets),
         _layout(layout_warnings),
-        _uk_length(cv_text),
-        _uk_personal_details(lines),
+        *([_uk_length(cv_text), _uk_personal_details(lines)] if uk_format else []),
         _ai_wording(cv_text, bullets),
     ]
 

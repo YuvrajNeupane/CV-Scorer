@@ -102,7 +102,7 @@ def test_missing_program_is_not_an_error(monkeypatch):
 
 
 def test_failed_check_does_not_log_the_text(monkeypatch, caplog):
-    def fail(port, text, seconds):
+    def fail(port, text, seconds, language):
         raise ValueError(f"Problem near {text}")
 
     monkeypatch.setattr(languagetool, "start", lambda: 1)

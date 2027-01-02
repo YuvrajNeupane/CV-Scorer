@@ -39,14 +39,15 @@ type StartProps = {
   busy: string
   error: string
   health: string
+  job: string // the title of a job that was read and waits for a CV, or nothing
   onEdit: () => void
   onScore: (cv: Cv | null) => void
   actions?: ReactNode
 }
 
 /** The screen before there is a score. */
-export function Start({ cv, canPaste, busy, error, health, onEdit, onScore, actions }: StartProps) {
-  const [draft, setDraft] = useState<Cv>(cv ?? { name: "", text: "", warnings: null })
+export function Start({ cv, canPaste, busy, error, health, job, onEdit, onScore, actions }: StartProps) {
+  const [draft, setDraft] = useState<Cv>(cv ?? { name: "", text: "", warnings: null, hasPicture: null })
   const [fileError, setFileError] = useState("")
   return (
     <div className="min-h-full bg-muted text-foreground">
@@ -54,7 +55,7 @@ export function Start({ cv, canPaste, busy, error, health, onEdit, onScore, acti
         <h1 className="font-bold">CV Score</h1>
         <div className="flex gap-2">{actions}</div>
       </header>
-      <Notice messages={[health]} />
+      <Notice messages={[health, job && `Job read: ${job}. Add your CV to compare them.`]} />
       <form
         className={`m-4 space-y-3 p-4 ${card}`}
         onSubmit={(event) => {
@@ -70,7 +71,7 @@ export function Start({ cv, canPaste, busy, error, health, onEdit, onScore, acti
               id="cv" rows={10} required spellCheck={false} autoComplete="off" placeholder="Paste your CV here"
               className="max-h-96 min-h-56 text-base md:text-sm" value={draft.text}
               // The layout of a file says nothing about text that was typed or pasted.
-              onChange={(event) => { onEdit(); setDraft({ name: "Pasted CV", text: event.target.value, warnings: null }) }}
+              onChange={(event) => { onEdit(); setDraft({ name: "Pasted CV", text: event.target.value, warnings: null, hasPicture: null }) }}
             />
             <FilePicker
               label="Or choose a file, which also checks the layout" onError={setFileError}

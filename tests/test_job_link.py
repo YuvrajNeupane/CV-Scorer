@@ -19,7 +19,7 @@ from cryptography.x509.oid import NameOID
 from fastapi.testclient import TestClient
 
 from server import config, job_link
-from server.job_link import LinkError, read_job_link
+from server.job_link import LinkError, read_job_link, read_job_page
 from server.main import app
 
 ADVERT = (Path(__file__).parent / "fixtures" / "other" / "advert_analyst.txt").read_text(encoding="utf-8")
@@ -135,6 +135,45 @@ def test_job_data_for_search_engines_is_preferred(web):
 
     assert job.title == "Chef & Baker"
     assert "cookies" not in job.text and ADVERT.splitlines()[-1] in job.text
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "https://www.linkedin.com/jobs/search/?currentJobId=4504927945&keywords=data",
+        "https://www.linkedin.com/jobs/collections/recommended/?currentJobId=4504927945",
+        "https://ie.linkedin.com/jobs/view/senior-data-analyst-at-example-4504927945?trk=x",
+        "https://www.linkedin.com/comm/jobs/view/4504927945/",
+    ],
+)
+def test_link_from_a_linkedin_list_opens_the_job_itself(link):
+    assert job_link._job_address(link) == "https://www.linkedin.com/jobs/view/4504927945/"
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "https://www.linkedin.com/jobs/search/?keywords=data",
+        "https://www.linkedin.com/jobs/search/?currentJobId=../../x",
+        "https://notlinkedin.com/jobs/view/4504927945",
+        "https://jobs.example/?currentJobId=4504927945",
+        "http://[bad",
+        "linkedin.com/jobs/view/4504927945",
+    ],
+)
+def test_other_links_stay_as_they_are(link):
+    assert job_link._job_address(link) == link
+
+
+def test_advert_is_taken_without_the_other_jobs_around_it(web):
+    others = "<ul><li>Chef, apply now</li></ul>"
+    advert = f'<div class="show-more-less-html__markup x"><div>Hello</div>{LINES}</div>'
+    web.pages["/"] = (200, HTML, f"<main><h1>Analyst</h1><div>Sign in</div><div>{advert}</div>{others}</main>")
+
+    text = read_job_link("http://jobs.example/").text
+
+    assert text.startswith("Hello") and ADVERT.splitlines()[-1] in text
+    assert "Chef" not in text and "Sign in" not in text
 
 
 def test_packed_page_is_read(web):
@@ -282,7 +321,7 @@ def test_slow_name_look_up_stops_on_time(web, monkeypatch):
 def test_blocked_page_asks_for_the_text_and_is_not_tried_again(web, status):
     web.pages["/"] = (status, HTML, PAGE)
 
-    assert "Paste the job description" in refused("http://jobs.example/", "does not let other programs")
+    assert "Open the link in Chrome" in refused("http://jobs.example/", "does not let other programs")
     assert len(web.requests) == 1
 
 
@@ -300,7 +339,8 @@ def test_blocked_page_asks_for_the_text_and_is_not_tried_again(web, status):
 def test_page_without_a_job_asks_for_the_text(web, headers, body, message):
     web.pages["/"] = (200, headers, body)
 
-    assert "Paste the job description" in refused("http://jobs.example/", message)
+    said = refused("http://jobs.example/", message)
+    assert ("Open the link in Chrome" if message == "No job description" else "Paste the job description") in said
 
 
 @pytest.fixture
@@ -380,6 +420,48 @@ def test_route_is_only_for_our_own_panel(web, client):
     assert web.requests == []
 
 
+# --- A page that is open in Chrome -----------------------------------------
+
+
+def no_internet(monkeypatch):
+    def opened(*args, **options):
+        raise AssertionError("the internet was used")
+
+    monkeypatch.setattr(job_link, "_load", opened)
+    monkeypatch.setattr(socket, "getaddrinfo", opened)
+
+
+def test_open_page_is_read_without_the_internet(monkeypatch, client):
+    no_internet(monkeypatch)
+    response = client.post("/job-page", json={"html": PAGE})
+
+    assert response.status_code == 200
+    job = response.json()
+    assert job["title"] == "Data & Insight Analyst"
+    assert "SQL" in job["text"]
+    assert "Cookies" not in job["text"] and "secret script" not in job["text"]
+
+
+def test_open_page_without_a_job_is_refused(client):
+    page = "<title>Feed</title><main><p>" + "Someone liked a post about a holiday. " * 20 + "</p></main>"
+    with pytest.raises(LinkError, match="No job description"):
+        read_job_page(page)
+
+    assert client.post("/job-page", json={"html": page}).status_code == 422
+
+
+def test_open_page_has_its_own_size_limit(client):
+    filler = "<p>x</p>" * (config.MAX_TEXT_BYTES // 8)
+    assert client.post("/job-page", json={"html": PAGE + filler}).status_code == 200
+    assert client.post("/job-page", json={"html": PAGE + filler * 2}).status_code == 413
+
+
+def test_open_page_is_only_for_our_own_panel(client):
+    sent = {"html": PAGE}
+    assert client.post("/job-page", json=sent, headers={"Origin": "https://example.com"}).status_code == 403
+    assert client.post("/job-page", json=sent | {"cv_text": "Morgan Example"}).status_code == 422
+
+
 def test_scoring_never_uses_the_internet(monkeypatch, client):
     def blocked(*args, **options):
         raise AssertionError("a link was opened")
@@ -388,3 +470,20 @@ def test_scoring_never_uses_the_internet(monkeypatch, client):
     sent = {"cv_text": "Morgan Example\nSkills\nSQL", "job_description": "https://jobs.example/job/1"}
 
     assert client.post("/score", json=sent).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "location, place",
+    [
+        ({"address": {"addressLocality": "Dublin", "addressCountry": "IE"}}, "Dublin, Ireland"),
+        ({"address": {"addressLocality": "Pune", "addressCountry": {"@type": "Country", "name": "India"}}}, "Pune, India"),
+        ([{"address": {"addressCountry": "DE"}}, {"address": {"addressCountry": "FR"}}], "Germany; France"),
+        ("Leeds", ""),
+        (None, ""),
+    ],
+)
+def test_place_of_the_job_is_read(location, place):
+    posting = {"@type": "JobPosting", "title": "Chef", "description": LINES, "jobLocation": location}
+    page = f'<script type="application/ld+json">{json.dumps(posting)}</script>'
+
+    assert read_job_page(page).place == place

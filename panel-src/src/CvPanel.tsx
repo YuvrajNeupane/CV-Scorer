@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { average } from "@/changes"
 import { FilePicker } from "@/FilePicker"
+import { findLink } from "@/link"
 
 export type Level = "bad" | "change" | "good"
 export type Finding = {
@@ -39,6 +40,8 @@ type Props = {
   allRoles: Choice[] // every role the tool knows
   cvScore: Score
   match: Match | null // null until a job is added
+  jobText: string // the description that "match" is about
+  jobsRead: number // goes up when a job is read from the page beside the panel, which opens its tab
   bullets: Bullet[]
   host: "word" | "chrome"
   onRole: (id: string) => void
@@ -50,8 +53,12 @@ type Props = {
   actions?: ReactNode // buttons at the top
   notice?: ReactNode // what is starting, missing or wrong
   checks?: Problem[] // the full CV check, which can also name bullets
+  country?: ReactNode // which country the CV is for, and its rules
+  jobCountry?: ReactNode // where the job seems to be
   cvExtra?: (onJump: (p: Problem) => void) => ReactNode // below the CV score
   jobExtra?: ReactNode // below the job match
+  history?: ReactNode // the scores so far
+  trend?: (onOpen: () => void) => ReactNode // the last score and the one now, at the top
 }
 
 // Red = wrong, yellow = needs a change, green = good. Always paired with a number or a word.
@@ -70,7 +77,8 @@ const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 const why = (e: unknown, other: string) => (e instanceof Error && e.message ? e.message : other)
 
 export function CvPanel(props: Props) {
-  const [tab, setTab] = useState("cv")
+  const { jobsRead } = props
+  const [tab, setTab] = useState(jobsRead ? "job" : "cv")
   const [problem, setProblem] = useState("") // show only the bullets with this problem
   const heading = useRef<HTMLHeadingElement>(null)
   const weak = props.bullets.filter((b) => b.score < 8)
@@ -82,6 +90,9 @@ export function CvPanel(props: Props) {
     setProblem(only)
     window.scrollTo(0, 0)
   }
+  useEffect(() => {
+    if (jobsRead) open("job")
+  }, [jobsRead])
   // Look it up again after each score, so that a bullet leaves the list when it is fixed.
   const only = !problem ? undefined
     : [...[props.cvScore, props.match?.score].flatMap((s) => s?.parts ?? []).flatMap((p) => p.details), ...(props.checks ?? [])]
@@ -96,20 +107,22 @@ export function CvPanel(props: Props) {
     <Tabs value={tab} onValueChange={(name) => { setTab(name); setProblem("") }} className="min-h-full gap-0 bg-muted text-foreground">
       <header className="flex items-center justify-between gap-3 bg-card px-4 pb-1 pt-3">
         <div className="min-w-0">
-          <h1 className="font-bold">CV Score</h1>
+          <h1 className="font-bold whitespace-nowrap">CV Score</h1>
           <p role="status" className="truncate text-xs text-muted-foreground">{props.fileName}</p>
         </div>
-        <div className="flex shrink-0 gap-2">{props.actions}</div>
+        <div className="flex shrink-0 items-center gap-2">{props.trend?.(() => open("history"))}{props.actions}</div>
       </header>
-      <TabsList className="flex w-full justify-start group-data-[orientation=horizontal]/tabs:h-auto gap-6 rounded-none border-b bg-card px-4 py-0">
+      <TabsList className="flex w-full justify-start group-data-[orientation=horizontal]/tabs:h-auto gap-4 rounded-none border-b bg-card px-4 py-0">
         <TabsTrigger value="cv" className={style}>My CV</TabsTrigger>
         <TabsTrigger value="job" className={style}>Job match</TabsTrigger>
         <TabsTrigger value="bullets" className={style}>
           Bullets{weak.length > 0 && <span className="ml-1.5 rounded-full bg-yellow-200 px-2 text-xs text-yellow-950">{weak.length}</span>}
         </TabsTrigger>
+        {props.history && <TabsTrigger value="history" className={style}>History</TabsTrigger>}
       </TabsList>
       {props.notice}
       <TabsContent value="cv" forceMount className={content}>
+        {props.country}
         <RoleCard {...props} />
         <ScoreView score={props.cvScore} title="Your CV score" subtitle={`Scored for ${props.role.name}`} bullets={props.bullets} onJump={jump} />
         <Button className="h-11 w-full text-base" onClick={() => open("job")}>
@@ -119,6 +132,7 @@ export function CvPanel(props: Props) {
       </TabsContent>
       <TabsContent value="job" forceMount className={content}>
         <JobBox {...props} />
+        {props.match && props.jobCountry}
         {props.match && <JobResult {...props} match={props.match} weak={weak} onJump={jump} />}
         {props.match && props.jobExtra}
       </TabsContent>
@@ -138,6 +152,7 @@ export function CvPanel(props: Props) {
           <div key={b.id + b.text} hidden={only && !only.bullets.includes(b.number - 1)}><BulletCard {...props} bullet={b} openings={verbs.found?.[b.number]} /></div>
         ))}
       </TabsContent>
+      <TabsContent value="history" forceMount className={content}>{props.history}</TabsContent>
       <p className="px-4 pb-4 text-center text-xs text-muted-foreground">Our own estimate, not an employer's ATS score.</p>
     </Tabs>
   )
@@ -332,17 +347,21 @@ export function Items({ list }: { list: string[] }) {
   )
 }
 
-function JobBox({ match, onMatch, onFile }: Props) {
+function JobBox({ match, jobText, onMatch, onFile }: Props) {
   const [open, setOpen] = useState(!match)
   const [value, setValue] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const isLink = /^https?:\/\/\S+$/i.test(value.trim())
+  useEffect(() => {
+    if (jobText) setOpen(false)
+  }, [jobText])
+  const link = findLink(value)
+  const isLink = link !== undefined
   const run = async () => {
     setBusy(true)
     setError("")
     try {
-      await onMatch(isLink ? { url: value.trim() } : { text: value.trim() })
+      await onMatch(link ? { url: link } : { text: value.trim() })
       setOpen(false)
     } catch (e) {
       setError(why(e, "Could not match. Check that the local server is running."))
@@ -353,7 +372,7 @@ function JobBox({ match, onMatch, onFile }: Props) {
     return (
       <div className={`flex items-center gap-3 py-2 pl-4 pr-2 text-sm ${card}`}>
         <span className="min-w-0 flex-1 truncate"><span className="text-muted-foreground">Job: </span><b>{match.jobTitle}</b></span>
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Change job</Button>
+        <Button variant="outline" size="sm" onClick={() => { setValue(jobText); setOpen(true) }}>Change job</Button>
       </div>
     )
   }

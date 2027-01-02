@@ -36,7 +36,7 @@ def test_points_always_add_up(monkeypatch, name, setting):
     layout, similar, mistakes = SETTINGS[setting]
     issue = grammar.Issue("teh", "Possible spelling mistake", ["the"], "teh report")
     monkeypatch.setattr(meaning, "similarity", lambda cv_text, work: similar)
-    monkeypatch.setattr(grammar, "check", lambda text: None if mistakes is None else [issue] * mistakes)
+    monkeypatch.setattr(grammar, "check", lambda text, language="en-GB": None if mistakes is None else [issue] * mistakes)
 
     for job in JOBS.values():
         result = score(cv(name), job, layout_warnings=layout)
@@ -75,7 +75,7 @@ def test_missing_skills_are_named_in_the_details():
 
 
 def test_a_part_that_is_unavailable_shares_out_its_points(monkeypatch):
-    monkeypatch.setattr(grammar, "check", lambda text: None)
+    monkeypatch.setattr(grammar, "check", lambda text, language="en-GB": None)
 
     parts = score(cv("data_analyst")).parts
 

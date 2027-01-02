@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { describeChanges, type Snapshot } from "@/changes"
+import { CountryCard, JobCountryNote } from "@/CountryPicker"
 import { CvPanel, type Bullet, type Job, type Match } from "@/CvPanel"
 import { CvExtra, Done, Notes, Notice, Start } from "@/Extras"
+import { History, ScoreTrend, type Saved } from "@/History"
 import { host } from "@/hosts"
-import { checkHealth, checkVersion, readFile, sendJson, type Choice, type Cv, type Result, type Rewrite } from "@/server"
+import { checkHealth, checkVersion, jobText, readFile, sendJson, type Choice, type Cv, type JobPage, type Result, type Rewrite } from "@/server"
 
 /** What the scores on the screen are about. */
-type Input = { cv: Cv; role: string | null; job: string }
+type Input = { cv: Cv; role: string | null; job: string; country: string | null }
 type Scores = Input & { general: Result; match: Result | null }
 type Better = NonNullable<Bullet["suggestion"]>
 
@@ -25,6 +27,11 @@ const listNeeds = (names: string[]) => names.map((name) => needs[name] ?? name).
 
 const snapshot = ({ general, match }: Scores): Snapshot => ({ total: general.total, match: match && match.total, bullets: general.bullets })
 
+const NOTHING_FOUND =
+  "No CV or job description was found on this page. If it shows a job, wait until it has loaded, or select its text, then click the CV Scorer icon again."
+
+const SETTLED = 4000 // milliseconds without a new score, so that typing does not fill the history
+
 const messageOf = (error: unknown) => (error as Error).message
 
 /** Ask only for what changed. The second score is quick, because the server remembers the CV. */
@@ -35,9 +42,11 @@ async function getScores(want: Input, old: Scores | null): Promise<Scores> {
       cv_text: want.cv.text,
       layout_warnings: want.cv.warnings && want.cv.warnings.map((warning) => warning.code),
       layout_messages: want.cv.warnings && Object.fromEntries(want.cv.warnings.map(({ code, message }) => [code, message])),
+      has_picture: want.cv.hasPicture,
+      country: want.country,
       ...more,
     })
-  const sameCv = old?.cv === want.cv
+  const sameCv = old?.cv === want.cv && old.country === want.country
   const general = sameCv && old.role === want.role ? old.general : await ask({ profile: want.role })
   let match: Result | null = null
   if (want.job) match = sameCv && old.job === want.job && old.match ? old.match : await ask({ job_description: want.job })
@@ -56,18 +65,25 @@ export function App() {
   const [better, setBetter] = useState<Record<string, Better>>({})
   const [session, setSession] = useState(0) // a new one empties every box
   const [refreshes, setRefreshes] = useState(0)
+  const [jobsRead, setJobsRead] = useState(0) // from the page beside the panel
+  const [saved, setSaved] = useState<Saved | null>(null) // the scores so far
+  const [unsaved, setUnsaved] = useState("") // why the last one is not there
+  const [waiting, setWaiting] = useState("") // the title of a job that still needs a CV
 
   const input = useRef<Input | null>(null) // what was asked for last
   const shown = useRef<Scores | null>(null)
   const job = useRef("") // kept when another CV opens
+  const country = useRef<string | null>(null) // kept too
   const turn = useRef(0) // so that a late answer never replaces a newer one
   const submitted = useRef(false) // the user pressed Score my CV
-  const isOwn = useRef(false) // the user pasted, typed or chose this CV
+  const isOwn = useRef(false) // the user pasted, typed or chose this CV, or it is from another tab
+  const scoredAt = useRef(0)
   const writing = useRef(new Map<string, Promise<string>>())
   const queue = useRef<Promise<unknown>>(Promise.resolve())
 
   const show = (next: Scores | null) => {
     shown.current = next
+    if (next) scoredAt.current = Date.now()
     setScores(next)
   }
 
@@ -104,9 +120,29 @@ export function App() {
   /** Score a CV, for its best role if none is given. Go back to the first screen if that fails. */
   async function scoreCv(cv: Cv, role: string | null = null) {
     try {
-      await score({ cv, role, job: job.current })
+      await score({ cv, role, job: job.current, country: country.current })
     } catch (problem) {
       goToStart(cv, messageOf(problem))
+    }
+  }
+
+  /** Compare a job that is open in Chrome with the CV of this panel, or of the last one that was used. */
+  async function openJob(page: JobPage) {
+    const mine = turn.current
+    job.current = jobText(page)
+    setWaiting(page.title || "this job")
+    setJobsRead((n) => n + 1)
+    const old = shown.current?.cv
+    const cv = old ?? (isOwn.current ? null : await host.findCv?.())
+    if (mine !== turn.current) return
+    setError("")
+    if (!cv) return setBusy("") // the first screen asks for it
+    isOwn.current = true // this tab holds a job, so it never replaces the CV
+    try {
+      await score({ cv, role: old ? input.current!.role : null, job: job.current, country: country.current })
+    } catch (problem) {
+      if (shown.current) setError(messageOf(problem))
+      else goToStart(cv, messageOf(problem))
     }
   }
 
@@ -116,11 +152,18 @@ export function App() {
     const mine = ++turn.current
     if (!shown.current || asked) setBusy(host.kind === "word" ? "Reading the document…" : "Reading this tab…")
     try {
-      const { isCv, ...cv } = await host.read()
+      const page = await host.read()
       if (mine !== turn.current || (!asked && isOwn.current)) return
+      if ("job" in page) return await openJob(page.job)
+      const { isCv, ...cv } = page
+      if (!isCv && isOwn.current && shown.current) {
+        setBusy("")
+        setError(NOTHING_FOUND)
+        return
+      }
       const old = input.current?.cv
       const role = host.kind === "word" || old?.text === cv.text ? (input.current?.role ?? null) : null // still the same CV
-      if (!asked && old && old.text === cv.text && JSON.stringify(old.warnings) === JSON.stringify(cv.warnings)) {
+      if (!asked && old && old.text === cv.text && JSON.stringify([old.warnings, old.hasPicture]) === JSON.stringify([cv.warnings, cv.hasPicture])) {
         // Nothing new, but this turn may have stopped an earlier score.
         setError("")
         if (!sameInput(input.current, shown.current)) await scoreCv(old, role)
@@ -141,12 +184,14 @@ export function App() {
       } else goToStart(cv, "This does not look like a CV. Check the text, then select Score my CV.")
     } catch (problem) {
       if (mine !== turn.current) return
-      if (asked) isOwn.current = false
-      if (host.kind === "word" && shown.current) {
-        // Word is often busy for a moment. It is still the same CV, so keep its score.
+      if (shown.current && (host.kind === "word" || isOwn.current)) {
+        // Word is often busy for a moment, and the user's own CV is not in this tab. Keep the score.
         setBusy("")
         setError(messageOf(problem))
-      } else goToStart(null, messageOf(problem))
+      } else {
+        if (asked) isOwn.current = false
+        goToStart(null, messageOf(problem))
+      }
     }
   }
 
@@ -156,6 +201,8 @@ export function App() {
     openRef.current(true)
     return host.watch?.((asked) => openRef.current(asked), setTrouble)
   }, [])
+
+  useEffect(() => host.shareCv?.(() => shown.current && { cv: shown.current.cv, at: scoredAt.current }), [])
 
   // Say what is not ready, and keep looking while that may change.
   useEffect(() => {
@@ -173,6 +220,31 @@ export function App() {
       clearTimeout(timer)
     }
   }, [session, refreshes, error])
+
+  // Keep the score, but never the text of the CV or the job.
+  useEffect(() => {
+    if (!scores) return
+    const { cv, general, match } = scores
+    const check = {
+      cv: cv.name.slice(0, 200), profile: general.profile!.name, country: general.country?.name ?? "",
+      job: match ? (match.job_title ?? "A job").slice(0, 200) : "", cv_score: general.total, job_score: match && match.total,
+    }
+    let stopped = false
+    const timer = window.setTimeout(async () => {
+      try {
+        const answer = await sendJson<Saved>("/history", check)
+        if (stopped) return
+        setSaved(answer)
+        setUnsaved("")
+      } catch (problem) {
+        if (!stopped) setUnsaved(messageOf(problem))
+      }
+    }, SETTLED)
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [scores])
 
   /** Read and score everything again, but keep the role, the job and the suggestions. */
   async function refresh() {
@@ -194,14 +266,25 @@ export function App() {
     }
   }
 
+  async function onCountry(id: string | null) {
+    const old = country.current
+    country.current = id // now, so that typing in Word meanwhile keeps the country
+    try {
+      await score({ ...input.current!, country: id })
+    } catch (problem) {
+      country.current = old
+      setError(messageOf(problem))
+    }
+  }
+
   async function onMatch(wanted: Job) {
     let text = "text" in wanted ? wanted.text : ""
     if ("url" in wanted) {
       // Only the address is sent, never the CV.
-      const page = await sendJson<{ title: string; text: string }>("/job-link", { url: wanted.url })
-      text = `${page.title}\n${page.text}`
+      text = jobText(await sendJson<JobPage>("/job-link", { url: wanted.url }))
     }
     const old = job.current
+    setWaiting("")
     job.current = text // now, so that typing in Word meanwhile keeps the job
     try {
       await score({ ...input.current!, job: text })
@@ -277,7 +360,7 @@ export function App() {
   if (!scores) {
     return (
       <Start
-        key={session} cv={draft} canPaste={host.kind !== "word"} busy={busy} error={error} health={notReady}
+        key={session} cv={draft} canPaste={host.kind !== "word"} busy={busy} error={error} health={notReady} job={waiting}
         onEdit={() => (isOwn.current = true)}
         onScore={(cv) => {
           submitted.current = true
@@ -303,12 +386,17 @@ export function App() {
       fileName={busy || cv.name || "Your CV"}
       roles={general.roles} role={general.profile!} field={general.field} allRoles={general.profiles} cvScore={general} match={matched} bullets={bullets}
       host={host.kind === "word" ? "word" : "chrome"}
+      jobText={scores.job} jobsRead={jobsRead}
       onRole={onRole} onMatch={onMatch} onImprove={onImprove} onOpenings={onOpenings} onReplace={onReplace}
       onFile={async (file) => (await readFile(file)).text}
       notice={<><Notice messages={[notReady, trouble, update]} /><Notice messages={[error]} isError /><Done message={done} onClose={() => setDone("")} /></>}
       checks={general.checks}
+      country={<CountryCard all={general.countries} chosen={general.country} busy={Boolean(busy)} onCountry={onCountry} />}
+      jobCountry={match?.job_country && <JobCountryNote job={match.job_country} chosen={general.country} busy={Boolean(busy)} onCountry={onCountry} />}
       cvExtra={(onJump) => <CvExtra result={general} layout={cv.warnings} onJump={onJump} />}
       jobExtra={match && <Notes notes={match.warnings.filter((note) => note.code !== "layout_unknown")} />}
+      history={<History saved={saved} error={unsaved} />}
+      trend={(onOpen) => <ScoreTrend saved={saved} isCrowded={host.kind !== "word"} onOpen={onOpen} />}
       actions={
         <>
           {host.kind !== "word" && <Button variant="outline" size="sm" onClick={() => { isOwn.current = true; goToStart(cv) }}>Change CV</Button>}
@@ -320,5 +408,5 @@ export function App() {
 }
 
 function sameInput(one: Input | null, other: Input | null) {
-  return one?.cv === other?.cv && one?.role === other?.role && one?.job === other?.job
+  return one?.cv === other?.cv && one?.role === other?.role && one?.job === other?.job && one?.country === other?.country
 }

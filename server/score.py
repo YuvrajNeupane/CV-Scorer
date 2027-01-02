@@ -7,6 +7,7 @@ To score a file, with or without a job description:
     python -m server.score private/my-cv.pdf private/job.txt
 """
 
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,6 +25,7 @@ from server.extract import (
     ExtractError,
     extract,
 )
+from server.countries import Advice, JobCountry, countries, find_country, judge
 from server.details import DESCRIBED, Finding, Part, Reasons, Task, grammar_reasons, make_parts
 from server.details import match_reasons
 from server.details import summary, writing_reasons
@@ -55,6 +57,10 @@ _PROBLEMS = {
     NO_TEXT: ("Some pages have no readable text", "Save the CV again from Word as a PDF."),
     UNREADABLE_CHARACTERS: ("Some characters cannot be read", "Save the CV again from Word as a PDF."),
 }
+
+
+# The panel adds this line when a job page says where the job is.
+_JOB_PLACE = re.compile(r"^Job location: .*\n?", re.M)
 
 
 class ScoreError(Exception):
@@ -94,6 +100,9 @@ class Score:
     bullets: list[Bullet]
     grammar_issues: list[grammar.Issue]
     checks: list[Check]  # advice about each part of the CV, not part of the score
+    country: Advice | None  # the custom of the country that the user chose
+    countries: list[dict]  # all that can be chosen
+    job_country: JobCountry | None  # where the job seems to be, if that is clear
     warnings: list[dict[str, str]] = field(default_factory=list)
     unavailable: list[dict[str, str]] = field(default_factory=list)
 
@@ -104,17 +113,25 @@ def score(
     profile_id: str | None = None,
     layout_warnings: list[str] | None = None,
     layout_messages: dict[str, str] | None = None,
+    country_id: str | None = None,
+    has_picture: bool | None = None,
 ) -> Score:
     """Score a CV against a job description, or else against a profile.
 
     The layout warnings are the codes from extract(). None means that the
     layout is unknown, because only text was given. The layout messages, by
     code, say more about each one, such as the page.
+
+    With a country, its custom is one more part of the score. Without one, the
+    score has no such part.
     """
     if not cv_text.strip():
         raise ScoreError("There is no text to score.")
     if profile_id is not None and profile_id not in profiles():
         raise ScoreError("That profile does not exist.")
+    if country_id is not None and country_id not in countries():
+        raise ScoreError("That country is not in the list.")
+    country = countries()[country_id] if country_id else None
 
     found = find_skills(cv_text)
     warnings: list[dict[str, str]] = []
@@ -126,7 +143,11 @@ def score(
     chosen = None
     title = None
     keywords: list[Keyword] = []
+    job_country = None
     if job_description.strip():
+        job_country = find_country(job_description)
+        # The place says nothing about the work.
+        job_description = _JOB_PLACE.sub("", job_description)
         label = "Score against this job description"
         title = job_title(job_description)
         job = read_job(job_description)
@@ -180,7 +201,7 @@ def score(
             )
         )
 
-    issues = grammar.check(cv_text)
+    issues = grammar.check(cv_text, country.english if country else "en-GB")
     if issues is None:
         unavailable.append(
             _note(
@@ -232,14 +253,20 @@ def score(
         "ats_format": ats_reasons,
         "grammar": grammar_reasons(values["grammar"] or 0, issues or [], bullets),
     }
+    weights = dict(config.WEIGHTS)
+    advice = None
+    if country:
+        weights["country"] = config.COUNTRY_WEIGHT
+        reasons["country"], values["country"], advice = judge(country, cv_text, has_picture)
     names = {
         "job_match": "Role match" if profile else "Job match",
         "writing": "Writing",
         "ats_format": "ATS format",
         "grammar": "Grammar",
+        "country": "Country",
     }
     parts = make_parts(
-        {names[part]: (values[part], weight, reasons[part]) for part, weight in config.WEIGHTS.items()}
+        {names[part]: (values[part], weight, reasons[part]) for part, weight in weights.items()}
     )
     ordered = [
         Skill(name, required) for name, required in sorted(wanted.items(), key=lambda s: (not s[1], s[0]))
@@ -262,7 +289,12 @@ def score(
         missing_skills=[skill for skill in ordered if skill.name not in found],
         bullets=bullets,
         grammar_issues=issues or [],
-        checks=check_cv(cv_text, found, bullets, layout_warnings),
+        checks=check_cv(cv_text, found, bullets, layout_warnings, uk_format=country is None),
+        country=advice,
+        countries=[
+            {"id": choice.id, "name": choice.name, "also": choice.also} for choice in countries().values()
+        ],
+        job_country=job_country,
         warnings=warnings,
         unavailable=unavailable,
     )

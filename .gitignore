@@ -1,6 +1,9 @@
 # Real CVs for local testing. Never commit these.
 private/
 
+# The user's own scores, saved by server/history.py
+/history/
+
 # Python virtual environments
 .venv/
 venv/

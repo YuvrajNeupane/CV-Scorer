@@ -52,7 +52,7 @@ def test_browser_neither_spell_checks_nor_saves_the_cv(client):
     typed = [box for box in boxes if 'type="file"' not in box]
 
     assert '<body spellcheck="false">' in client.get("/panel/").text
-    assert len(typed) == 3  # the CV, the job, and the gaps in a new bullet
+    assert len(typed) == 4  # the CV, the job, the country, and the gaps in a new bullet
     assert all('autoComplete="off"' in box for box in typed)
 
 
@@ -91,8 +91,9 @@ def test_page_contacts_no_other_website(client):
         "img-src data:; form-action 'none'; base-uri 'none'"
     )
 
-    # React names these, but never opens them. The first is a hint in the job box.
-    names = {"https://…", "https://react.dev/errors/", "http://www.w3.org/", "https://tailwindcss.com"}
+    # React names these, but never opens them. The first is a hint in the job box, and the
+    # second completes a job link that was pasted without https.
+    names = {"https://…", "https://${", "https://react.dev/errors/", "http://www.w3.org/", "https://tailwindcss.com"}
     for file in ("panel.js", "panel.css"):
         text = (config.PANEL_PATH / file).read_text(encoding="utf-8")
         for link in re.findall(r"https?://[^\s\"'`]*", text):

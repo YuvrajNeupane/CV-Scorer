@@ -11,10 +11,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import RedirectResponse
 from starlette.staticfiles import StaticFiles
 
-from server import config, grammar, meaning, openings, rewrite
+from server import config, grammar, history, meaning, openings, rewrite
 from server.detect import Detection, detect
 from server.extract import Extraction, ExtractError, extract
-from server.job_link import Job, LinkError, read_job_link
+from server.job_link import Job, LinkError, read_job_link, read_job_page
 from server.score import Score, ScoreError, score
 
 Input = TypeVar("Input", bound=BaseModel)
@@ -106,6 +106,8 @@ class ScoreInput(BaseModel):
     profile: str | None = None
     layout_warnings: list[str] | None = None
     layout_messages: dict[str, str] | None = None
+    country: str | None = None  # an ISO code from the list in /score
+    has_picture: bool | None = None
 
 
 @app.post("/detect")
@@ -120,7 +122,7 @@ async def score_cv(request: Request) -> Score:
     """Score a CV against a job description, or against a profile without one.
 
     The layout warnings are the codes returned by /extract, and the layout
-    messages are its messages by code.
+    messages are its messages by code. A country adds its custom to the score.
     """
     sent = await _read_json(request, ScoreInput)
     try:
@@ -131,6 +133,8 @@ async def score_cv(request: Request) -> Score:
             sent.profile,
             sent.layout_warnings,
             sent.layout_messages,
+            sent.country,
+            sent.has_picture,
         )
     except ScoreError as error:
         raise HTTPException(422, str(error)) from None
@@ -182,8 +186,50 @@ async def job_link(request: Request) -> Job:
         raise HTTPException(422, str(error)) from None
 
 
-async def _read_json(request: Request, model: type[Input]) -> Input:
-    data = await _read_body(request, config.MAX_TEXT_BYTES)
+class JobPageInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    html: str
+
+
+@app.post("/job-page")
+async def job_page(request: Request) -> Job:
+    """Return the job description in a page that the extension read. This opens nothing."""
+    sent = await _read_json(request, JobPageInput, config.MAX_PAGE_BYTES)
+    try:
+        return await run_in_threadpool(read_job_page, sent.html)
+    except LinkError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+class HistoryInput(BaseModel):
+    # Anything else is refused, so a CV can never be saved by mistake.
+    model_config = ConfigDict(extra="forbid")
+    cv: str = Field(max_length=config.MAX_NAME_CHARACTERS)  # the name of the file
+    profile: str = Field(max_length=config.MAX_NAME_CHARACTERS)
+    country: str = Field("", max_length=config.MAX_NAME_CHARACTERS)
+    job: str = Field("", max_length=config.MAX_NAME_CHARACTERS)  # its title
+    cv_score: int = Field(ge=0, le=100)
+    job_score: int | None = Field(None, ge=0, le=100)
+
+
+class History(BaseModel):
+    path: str
+    checks: list[history.Check]
+
+
+@app.post("/history")
+async def add_to_history(request: Request) -> History:
+    """Save one score, without the CV, and return the scores so far."""
+    sent = await _read_json(request, HistoryInput)
+    try:
+        checks = await run_in_threadpool(history.add, **sent.model_dump())
+    except history.HistoryError as error:
+        raise HTTPException(503, str(error)) from None
+    return History(path=str(config.HISTORY_PATH), checks=checks[-config.MAX_HISTORY :])
+
+
+async def _read_json(request: Request, model: type[Input], limit: int = config.MAX_TEXT_BYTES) -> Input:
+    data = await _read_body(request, limit)
     try:
         return model.model_validate_json(data)
     except ValidationError as error:

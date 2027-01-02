@@ -50,6 +50,8 @@ UNREADABLE_CHARACTERS = "unreadable_characters"
 class Extraction:
     text: str
     warnings: list[dict[str, str]] = field(default_factory=list)
+    # Something the size and shape of a photo. Some countries expect one, others do not.
+    has_picture: bool = False
 
     def warn(self, code: str, message: str) -> None:
         self.warnings.append({"code": code, "message": message})
@@ -130,6 +132,21 @@ def _has_text(text: str) -> bool:
     return len(re.sub(r"\s", "", text)) >= MIN_TEXT_CHARACTERS
 
 
+# --- Photos ----------------------------------------------------------------
+
+# In points. Smaller pictures are icons, and wider ones are logos or lines.
+_SMALLEST_PHOTO = 45
+_LARGEST_PHOTO = 300
+
+
+def _is_photo(width: float, height: float) -> bool:
+    return (
+        _SMALLEST_PHOTO <= min(width, height)
+        and max(width, height) <= _LARGEST_PHOTO
+        and 0.5 <= width / height <= 1.5
+    )
+
+
 # --- PDF -------------------------------------------------------------------
 
 # Words whose bottom edges are this close, in points, are on the same line.
@@ -155,6 +172,7 @@ def _read_pdf(data: bytes) -> Extraction:
     with_columns: list[int] = []
     with_tables: list[int] = []
     without_text: list[int] = []
+    has_picture = False
 
     with pdf:
         for page in pdf.pages:
@@ -170,9 +188,12 @@ def _read_pdf(data: bytes) -> Extraction:
                 with_tables.append(page.page_number)
             if not _has_text("".join(page_lines)) and (page.images or page.curves):
                 without_text.append(page.page_number)
+            has_picture = has_picture or any(
+                _is_photo(image["width"], image["height"]) for image in page.images
+            )
             page.close()
 
-    result = Extraction(_tidy(lines))
+    result = Extraction(_tidy(lines), has_picture=has_picture)
     if not _has_text(result.text):
         result.warn(
             NO_TEXT,
@@ -395,6 +416,7 @@ _PARAGRAPH = qn("w:p")
 _TABLE = qn("w:tbl")
 _BOX = qn("w:txbxContent")
 _VAL = qn("w:val")
+_EMU_PER_POINT = 12_700  # the unit that Word uses for pictures
 
 
 _FLAT_WORD = b"http://schemas.microsoft.com/office/2006/xmlPackage"
@@ -465,7 +487,7 @@ def _read_docx(data: bytes) -> Extraction:
 
     document = docx.Document(BytesIO(_without_dead_links(data)))
     reader = _WordReader(document)
-    result = Extraction(_mark_paragraphs(_tidy(reader.read())))
+    result = Extraction(_mark_paragraphs(_tidy(reader.read())), has_picture=reader.has_photo())
 
     if not _has_text(result.text):
         result.warn(
@@ -532,6 +554,20 @@ class _WordReader:
     def read(self) -> list[str]:
         headers, footers = self._headers_and_footers()
         return headers + self._blocks(self.document.element.body) + footers
+
+    def has_photo(self) -> bool:
+        """Look for a picture in the text or in a header."""
+        headers = [section.header._element for section in self.document.sections]
+        sizes = [
+            size
+            for container in (self.document.element.body, *headers)
+            for size in container.iter(qn("wp:extent"))
+            if next(size.getparent().iter(qn("pic:pic")), None) is not None
+        ]
+        return any(
+            _is_photo(int(size.get("cx")) / _EMU_PER_POINT, int(size.get("cy")) / _EMU_PER_POINT)
+            for size in sizes
+        )
 
     def _headers_and_footers(self) -> tuple[list[str], list[str]]:
         even_pages = self.document.settings.odd_and_even_pages_header_footer
