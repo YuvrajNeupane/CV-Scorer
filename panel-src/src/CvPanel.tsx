@@ -1,4 +1,4 @@
-// CV Score panel: React + Tailwind + shadcn/ui. One panel for Chrome and Word.
+// CV Scorer panel: React + Tailwind + shadcn/ui. One panel for Chrome and Word.
 // Needs only three shadcn components: npx shadcn@latest add button tabs textarea
 // Flow: 1. My CV (automatic: best role, what is right and wrong)  2. Job match (paste a job)  3. Bullets (all of them)
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
@@ -8,8 +8,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { average } from "@/changes"
 import { FilePicker } from "@/FilePicker"
 import { findLink } from "@/link"
+import { Footer, levelOfPercent, Logo, Ring, type Level } from "@/Ring"
 
-export type Level = "bad" | "change" | "good"
 export type Finding = {
   level: Level
   title: string
@@ -62,16 +62,16 @@ type Props = {
 }
 
 // Red = wrong, yellow = needs a change, green = good. Always paired with a number or a word.
-const look: Record<Level, { box: string; text: string; bar: string }> = {
-  bad: { box: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-100", text: "text-red-700 dark:text-red-400", bar: "#dc2626" },
-  change: { box: "bg-yellow-100 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-100", text: "text-yellow-700 dark:text-yellow-400", bar: "#eab308" },
-  good: { box: "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-100", text: "text-green-700 dark:text-green-400", bar: "#16a34a" },
+const look: Record<Level, { box: string; text: string }> = {
+  bad: { box: "bg-bad-soft text-bad", text: "text-bad" },
+  change: { box: "bg-sun text-ink", text: "text-change" },
+  good: { box: "bg-good-soft text-good", text: "text-good" },
 }
-const card = "rounded-xl border bg-card"
+const barColour: Record<Level, string> = { bad: "var(--bad-bar)", change: "var(--change-bar)", good: "var(--good)" }
+const card = "sheet"
 // For these, another first verb is enough, so the panel offers a choice of verbs.
 const OPENING_PROBLEMS = ["Start with the same word as other bullets", "No strong first verb"]
 const levelOf = (score: number): Level => (score >= 8 ? "good" : score >= 5 ? "change" : "bad")
-const levelOfPercent = (pct: number): Level => (pct >= 75 ? "good" : pct >= 50 ? "change" : "bad")
 const sum = (list: Finding[]) => list.reduce((n, f) => n + f.points, 0)
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 const why = (e: unknown, other: string) => (e instanceof Error && e.message ? e.message : other)
@@ -82,9 +82,9 @@ export function CvPanel(props: Props) {
   const [problem, setProblem] = useState("") // show only the bullets with this problem
   const heading = useRef<HTMLHeadingElement>(null)
   const weak = props.bullets.filter((b) => b.score < 8)
-  const style = "h-11 flex-none rounded-none border-0 border-b-[3px] border-transparent px-0 text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary focus-visible:outline-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent"
+  const style = "h-12 flex-none rounded-none border-0 border-b-4 border-transparent px-0 pt-2 text-sm font-semibold min-[360px]:text-[15px] text-ink/75 hover:text-ink data-[state=active]:border-ink data-[state=active]:bg-transparent data-[state=active]:text-ink group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink focus-visible:outline-none dark:text-ink/75 dark:hover:text-ink dark:data-[state=active]:border-ink dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-ink"
   // Every tab stays in the page, so that nothing typed is lost by looking at another one.
-  const content = "mt-0 space-y-3 p-4 data-[state=inactive]:hidden"
+  const content = "mt-0 space-y-4 px-4 pt-5 pb-8 data-[state=inactive]:hidden"
   const open = (name: string, only = "") => {
     setTab(name)
     setProblem(only)
@@ -104,28 +104,29 @@ export function CvPanel(props: Props) {
     requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
   }
   return (
-    <Tabs value={tab} onValueChange={(name) => { setTab(name); setProblem("") }} className="min-h-full gap-0 bg-muted text-foreground">
-      <header className="flex items-center justify-between gap-3 bg-card px-4 pb-1 pt-3">
+    <Tabs value={tab} onValueChange={(name) => { setTab(name); setProblem("") }} className="min-h-full gap-0 bg-background text-foreground">
+      <header className="flex items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0">
-          <h1 className="font-bold whitespace-nowrap">CV Score</h1>
-          <p role="status" className="truncate text-xs text-muted-foreground">{props.fileName}</p>
+          <h1 className="headline"><Logo /></h1>
+          <p role="status" className="mt-1 truncate text-xs text-muted-foreground">{props.fileName}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">{props.trend?.(() => open("history"))}{props.actions}</div>
       </header>
-      <TabsList className="flex w-full justify-start group-data-[orientation=horizontal]/tabs:h-auto gap-4 rounded-none border-b bg-card px-4 py-0">
+      <TabsList className="flex w-full justify-start group-data-[orientation=horizontal]/tabs:h-auto gap-3 rounded-none bg-sun px-4 py-0 min-[360px]:gap-5">
         <TabsTrigger value="cv" className={style}>My CV</TabsTrigger>
         <TabsTrigger value="job" className={style}>Job match</TabsTrigger>
         <TabsTrigger value="bullets" className={style}>
-          Bullets{weak.length > 0 && <span className="ml-1.5 rounded-full bg-yellow-200 px-2 text-xs text-yellow-950">{weak.length}</span>}
+          Bullets{weak.length > 0 && <span className="rounded-full bg-deep px-2 text-xs text-white">{weak.length}</span>}
         </TabsTrigger>
         {props.history && <TabsTrigger value="history" className={style}>History</TabsTrigger>}
       </TabsList>
       {props.notice}
       <TabsContent value="cv" forceMount className={content}>
+        <Total score={props.cvScore} title="Your CV score" subtitle={`Scored for ${props.role.name}`} />
         {props.country}
         <RoleCard {...props} />
-        <ScoreView score={props.cvScore} title="Your CV score" subtitle={`Scored for ${props.role.name}`} bullets={props.bullets} onJump={jump} />
-        <Button className="h-11 w-full text-base" onClick={() => open("job")}>
+        <ScoreView score={props.cvScore} bullets={props.bullets} onJump={jump} />
+        <Button variant="main" className="h-12 w-full text-base" onClick={() => open("job")}>
           {props.match ? "See my job match" : "Match with a job"}
         </Button>
         {props.cvExtra?.(jump)}
@@ -138,22 +139,22 @@ export function CvPanel(props: Props) {
       </TabsContent>
       <TabsContent value="bullets" forceMount className={content}>
         <div className={"flex items-center justify-between gap-3 px-1"}>
-          <h2 ref={heading} tabIndex={-1} className="font-bold outline-none">
+          <h2 ref={heading} tabIndex={-1} className="headline text-2xl outline-none">
             {only ? only.where : `${props.bullets.length} bullet${props.bullets.length === 1 ? "" : "s"}`}
-            {props.bullets.length > 0 && <span className="block text-sm font-normal text-muted-foreground">{only ? only.problem : `Average ${average(props.bullets)} out of 10`}</span>}
+            {props.bullets.length > 0 && <span className="mt-1 block text-sm font-normal tracking-normal text-muted-foreground">{only ? only.problem : `Average ${average(props.bullets)} out of 10`}</span>}
           </h2>
           {only ? <Button variant="outline" size="sm" onClick={() => open("bullets")}>Show all bullets</Button>
             : <p className="shrink-0 text-sm text-muted-foreground">{weak.length ? `${weak.length} can be improved` : props.bullets.length ? "All strong" : "No bullet points about your work were found."}</p>}
         </div>
         {verbs.found && <p className="px-1 text-sm text-muted-foreground">Choose another first verb below, but only one that says what you really did.</p>}
-        {verbs.error && <p role="status" className={`p-4 text-sm ${card} ${look.bad.text}`}>{verbs.error}</p>}
+        {verbs.error && <p role="status" className={`p-5 text-sm ${card} ${look.bad.text}`}>{verbs.error}</p>}
         {/* The other cards are only hidden, so that nothing typed in them is lost. */}
         {props.bullets.map((b) => (
           <div key={b.id + b.text} hidden={only && !only.bullets.includes(b.number - 1)}><BulletCard {...props} bullet={b} openings={verbs.found?.[b.number]} /></div>
         ))}
       </TabsContent>
       <TabsContent value="history" forceMount className={content}>{props.history}</TabsContent>
-      <p className="px-4 pb-4 text-center text-xs text-muted-foreground">Our own estimate, not an employer's ATS score.</p>
+      <Footer />
     </Tabs>
   )
 }
@@ -184,18 +185,18 @@ function RoleCard({ roles, role, field, allRoles, onRole }: Props) {
   const rows = roles.some((r) => r.id === role.id) ? roles : [...roles, role]
   const fields = [...new Set(allRoles.map((r) => r.field))].sort()
   return (
-    <section className={`p-4 ${card}`}>
+    <section className={`p-5 ${card}`}>
       <p className="text-sm text-muted-foreground">{strong ? "Your CV fits best as" : "The closest role is"}</p>
-      <h2 className="text-xl font-bold">{best.name}</h2>
+      <h2 className="headline mt-1 mb-1 text-2xl">{best.name}</h2>
       {field && <p className="text-sm text-muted-foreground">Field: {field}</p>}
       {!strong && <p className={`mt-2 rounded-md px-3 py-2 text-sm ${look.change.box}`}>Your CV is not a strong fit for any role yet. A strong fit is {STRONG_FIT}% or more.</p>}
       <div className="mt-3 space-y-1">
         {rows.map((r) => (
           <button key={r.id} type="button" aria-pressed={r.id === role.id} onClick={() => onRole(r.id)}
-            className={`block w-full cursor-pointer rounded-lg px-2 py-2 text-left text-sm hover:bg-muted ${r.id === role.id ? "bg-muted font-semibold" : ""}`}>
+            className={`-mx-2 block w-[calc(100%+1rem)] cursor-pointer rounded-md px-2 py-2 text-left text-sm hover:bg-muted ${r.id === role.id ? "bg-muted font-semibold" : ""}`}>
             <span className="flex justify-between gap-3"><span>{r.name}</span><span className="tabular-nums">{r.fit}%</span></span>
-            <span className="mt-1.5 block h-1.5 rounded-full bg-foreground/10">
-              <span className="block h-1.5 rounded-full" style={{ width: `${r.fit}%`, background: look[levelOfPercent(r.fit)].bar }} />
+            <span className="mt-1.5 block h-2 bg-track">
+              <span className="block h-2" style={{ width: `${r.fit}%`, background: barColour[levelOfPercent(r.fit)] }} />
             </span>
             {r.title && r.title.toLowerCase() !== r.name.toLowerCase() && (
               <span className="mt-1.5 block text-xs font-normal text-muted-foreground">Your job title “{r.title}” counts as this role.</span>
@@ -206,7 +207,7 @@ function RoleCard({ roles, role, field, allRoles, onRole }: Props) {
       <label className="mt-3 block text-xs text-muted-foreground">
         Score your CV for another role
         <select value="" onChange={(e) => onRole(e.target.value)}
-          className="mt-1 h-10 w-full cursor-pointer rounded-md border bg-card px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          className="mt-1 h-11 w-full cursor-pointer rounded-md border border-input bg-card px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <option value="" disabled>Choose from {allRoles.length} roles</option>
           {fields.map((name) => (
             <optgroup key={name} label={name}>
@@ -219,44 +220,49 @@ function RoleCard({ roles, role, field, allRoles, onRole }: Props) {
   )
 }
 
-// Total, four clickable sub-scores, then either the open sub-score or "children" (the summary by default).
+const totalOf = (score: Score) => score.parts.reduce((n, p) => n + p.score, 0)
+
+/** The score in its ring, the first thing to see. */
+function Total({ score, title, subtitle }: { score: Score; title: string; subtitle: string }) {
+  const total = totalOf(score)
+  return (
+    <section className="pb-2">
+      <h2 className="headline text-[2rem]">{title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+      <div className="mt-4 flex items-center gap-5">
+        <div className="relative size-44 shrink-0 min-[350px]:size-52" role="img" aria-label={`Score ${total} out of 100`}>
+          <Ring percent={total} level={levelOfPercent(total)} size="large" />
+          <p className="absolute inset-0 flex flex-col items-center justify-center">
+            <b className={`text-7xl leading-[0.85] font-extrabold tracking-tighter tabular-nums ${look[levelOfPercent(total)].text}`}>{total}</b>
+            <span className="mt-2 text-sm font-semibold">out of 100</span>
+          </p>
+        </div>
+        <p className="min-w-0 space-y-4 text-sm font-semibold">
+          <span className="block"><b className={`block text-3xl leading-none font-extrabold tracking-tight tabular-nums ${look.good.text}`}>+{total}</b> earned</span>
+          <span className="block"><b className={`block text-3xl leading-none font-extrabold tracking-tight tabular-nums ${look.bad.text}`}>−{100 - total}</b> lost</span>
+        </p>
+      </div>
+    </section>
+  )
+}
+
+// Four or five clickable sub-scores, then either the open one or "children" (the summary by default).
 type Jump = { onJump: (p: Problem) => void } // show the bullets with a problem
 
-function ScoreView({ score: { parts, findings }, title, subtitle, bullets, onJump, children }: Jump & { score: Score; title: string; subtitle: string; bullets: Bullet[]; children?: ReactNode }) {
+function ScoreView({ score: { parts, findings }, bullets, onJump, children }: Jump & { score: Score; bullets: Bullet[]; children?: ReactNode }) {
   const [open, setOpen] = useState<number | null>(null)
-  const total = parts.reduce((n, p) => n + p.score, 0)
-  const level = levelOfPercent(total)
   return (
-    <div className="space-y-3">
-      <div className={`flex items-center gap-4 p-4 ${card}`}>
-        <div className="relative size-28 shrink-0" role="img" aria-label={`Score ${total} out of 100`}>
-          <svg aria-hidden viewBox="0 0 100 100" className="-rotate-90" fill="none" strokeWidth="9">
-            <circle cx="50" cy="50" r="44" className="stroke-foreground/10" />
-            <circle cx="50" cy="50" r="44" pathLength="100" strokeLinecap="round" stroke={look[level].bar}
-              strokeDasharray={`${total} 100`} className="transition-all duration-700 motion-reduce:transition-none" />
-          </svg>
-          <p className="absolute inset-0 flex flex-col items-center justify-center">
-            <b className="text-4xl leading-none tabular-nums">{total}</b><span className="mt-1 text-[11px] text-muted-foreground">out of 100</span>
-          </p>
-        </div>
-        <div className="min-w-0">
-          <h2 className="text-xl font-bold leading-tight">{title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-          <p className="mt-2 flex flex-wrap gap-x-3 text-sm font-semibold">
-            <span className={look.good.text}>+{total} earned</span><span className={look.bad.text}>−{100 - total} lost</span>
-          </p>
-        </div>
-      </div>
-
-      <div className={`grid auto-cols-fr grid-flow-col gap-1 p-1.5 ${card}`}>
+    <div className="space-y-4">
+      <div className={`grid auto-cols-fr grid-flow-col gap-0.5 p-2 ${card}`}>
         {parts.map((p, i) => (
           <button key={p.name} type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}
-            className={`min-w-0 cursor-pointer rounded-lg px-1 py-2 text-left hover:bg-muted ${open === i ? "bg-muted ring-2 ring-primary" : ""}`}>
-            <span className="block whitespace-nowrap text-[11px] tracking-tight text-muted-foreground">{p.name}</span>
-            <span className="block text-lg font-bold tabular-nums">{p.score}<span className="text-xs font-normal text-muted-foreground">/{p.max}</span></span>
-            <span className="mt-1 block h-1.5 rounded-full bg-foreground/10">
-              <span className="block h-1.5 rounded-full" style={{ width: `${(p.score / p.max) * 100}%`, background: look[levelOfPercent((p.score / p.max) * 100)].bar }} />
+            className={`flex min-w-0 cursor-pointer flex-col items-center rounded-md px-0.5 py-2 hover:bg-muted ${open === i ? "bg-muted ring-2 ring-good" : ""}`}>
+            <span className="relative block size-11 min-[350px]:size-13">
+              <Ring percent={(p.score / p.max) * 100} level={levelOfPercent((p.score / p.max) * 100)} size="small" />
+              <b className="absolute inset-0 grid place-items-center text-base font-extrabold tabular-nums">{p.score}</b>
             </span>
+            <span className="mt-2 block text-[10px] font-semibold tracking-tight min-[350px]:text-[11px] whitespace-nowrap">{p.name}</span>
+            <span className="block text-[11px] text-muted-foreground">out of {p.max}</span>
           </button>
         ))}
       </div>
@@ -264,7 +270,7 @@ function ScoreView({ score: { parts, findings }, title, subtitle, bullets, onJum
       {open !== null ? (
         <>
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-lg font-bold">{parts[open].name}</h2>
+            <h2 className="headline text-2xl">{parts[open].name}</h2>
             <Button variant="outline" size="sm" onClick={() => setOpen(null)}>Back</Button>
           </div>
           {parts[open].name === "Writing" && bullets.length > 0 && (
@@ -298,13 +304,13 @@ function Findings({ title, list, onJump }: Jump & { title: string; list: Finding
   const total = sum(list)
   return (
     <section>
-      <h3 className="mb-2 flex justify-between px-1 text-sm font-bold">
+      <h3 className="headline mb-3 flex justify-between px-1 pt-2 text-2xl">
         {title}<span className={look[total < 0 ? "bad" : "good"].text}>{signed(total)}</span>
       </h3>
-      <ul className={`divide-y px-4 ${card}`}>
+      <ul className={`divide-y px-5 ${card}`}>
         {list.map((f) => (
-          <li key={f.title} className={`relative -mx-4 flex gap-3 px-4 py-2.5 text-sm first:rounded-t-xl last:rounded-b-xl ${f.bullets.length ? "hover:bg-muted" : ""}`}>
-            <b className={`w-8 shrink-0 tabular-nums ${look[f.level].text}`}>{signed(f.points)}</b>
+          <li key={f.title} className={`relative -mx-5 flex gap-3 px-5 py-3.5 text-sm ${f.bullets.length ? "hover:bg-muted" : ""}`}>
+            <b className={`w-8 shrink-0 text-lg leading-5 font-extrabold tabular-nums ${look[f.level].text}`}>{signed(f.points)}</b>
             <div className="min-w-0 flex-1 space-y-1">
               <b className="block font-semibold">{f.title}</b>
               <Items list={f.items} />
@@ -324,7 +330,7 @@ export function GoToBullets({ problem, label = "Improve", onJump }: Jump & { pro
     <span className="flex items-center justify-between gap-3 pt-1">
       <span className="font-medium">{problem.where}</span>
       <Button size="sm" variant={label === "Improve" ? "default" : "outline"} aria-label={`${label}: ${problem.problem}, ${problem.where}`} onClick={() => onJump(problem)}
-        className="cursor-pointer after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary">
+        className="cursor-pointer after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary">
         {label}
       </Button>
     </span>
@@ -339,7 +345,7 @@ export function Items({ list }: { list: string[] }) {
   const shown = all || list.length <= FEW + 1 ? list : list.slice(0, FEW)
   return (
     <ul className="flex flex-wrap gap-1 py-0.5">
-      {shown.map((item) => <li key={item} className="max-w-full rounded-md bg-foreground/10 px-1.5 py-0.5 text-xs leading-relaxed break-words">{item}</li>)}
+      {shown.map((item) => <li key={item} className="max-w-full rounded-sm bg-accent px-1.5 py-0.5 text-xs leading-relaxed break-words">{item}</li>)}
       {shown.length < list.length && (
         <li><button type="button" onClick={() => setAll(true)} className="relative z-10 cursor-pointer rounded-md px-1.5 py-0.5 text-xs leading-relaxed font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-primary">Show {list.length - shown.length} more</button></li>
       )}
@@ -370,18 +376,18 @@ function JobBox({ match, jobText, onMatch, onFile }: Props) {
   }
   if (match && !open) {
     return (
-      <div className={`flex items-center gap-3 py-2 pl-4 pr-2 text-sm ${card}`}>
+      <div className={`flex items-center gap-3 py-3 pl-5 pr-3 text-sm ${card}`}>
         <span className="min-w-0 flex-1 truncate"><span className="text-muted-foreground">Job: </span><b>{match.jobTitle}</b></span>
         <Button variant="outline" size="sm" onClick={() => { setValue(jobText); setOpen(true) }}>Change job</Button>
       </div>
     )
   }
   return (
-    <section className={`space-y-3 p-4 ${card}`}>
-      <label htmlFor="job" className="block font-bold">Paste a job link or the full description</label>
+    <section className={`space-y-3 p-5 ${card}`}>
+      <label htmlFor="job" className="headline block text-2xl">Paste a job link or the full description</label>
       <Textarea id="job" spellCheck={false} autoComplete="off" placeholder={"https://…\n\nor the whole job description"} rows={7} value={value} onChange={(e) => setValue(e.target.value)} className="max-h-72 min-h-36 text-base md:text-sm" />
       <FilePicker label="Or choose a file" onError={setError} onFile={async (file) => { setValue(await onFile(file)); setError("") }} />
-      <Button className="h-11 w-full text-base" onClick={run} disabled={!value.trim() || busy}>
+      <Button variant="main" className="h-12 w-full text-base" onClick={run} disabled={!value.trim() || busy}>
         {busy ? (isLink ? "Reading the job page…" : "Matching…") : "Match with my CV"}
       </Button>
       <p role="status" className={`text-sm ${error ? look.bad.text : "text-muted-foreground"}`}>
@@ -395,10 +401,12 @@ function JobResult({ match, weak, onJump, ...props }: Props & Jump & { match: Ma
   const [show, setShow] = useState(0)
   const { missing, keywords } = match
   const steps = [["Missing", missing.length], ["Keywords", keywords.length], ["Bullets", weak.length]] as const
-  const total = match.score.parts.reduce((n, p) => n + p.score, 0)
+  const total = totalOf(match.score)
   return (
-    <ScoreView score={match.score} title={total >= 75 ? "Good match" : total >= 50 ? "Getting there" : "Needs work"} subtitle={`For ${match.jobTitle}`} bullets={props.bullets} onJump={onJump}>
-      <h3 className="px-1 pt-1 font-bold">What to change for this job</h3>
+    <>
+    <Total score={match.score} title={total >= 75 ? "Good match" : total >= 50 ? "Getting there" : "Needs work"} subtitle={`For ${match.jobTitle}`} />
+    <ScoreView score={match.score} bullets={props.bullets} onJump={onJump}>
+      <h3 className="headline px-1 pt-2 text-2xl">What to change for this job</h3>
       <div className="grid grid-cols-3 gap-2">
         {steps.map(([name, count], i) => (
           <Button key={name} variant={show === i ? "default" : "outline"} aria-pressed={show === i} className="h-11 px-1" onClick={() => setShow(i)}>
@@ -406,7 +414,7 @@ function JobResult({ match, weak, onJump, ...props }: Props & Jump & { match: Ma
           </Button>
         ))}
       </div>
-      {steps[show][1] === 0 && <p className={`p-4 text-sm ${card}`}>Nothing to change here.</p>}
+      {steps[show][1] === 0 && <p className={`p-5 text-sm ${card}`}>Nothing to change here.</p>}
       {show === 0 && missing.length > 0 && (
         <Rows note="The job asks for these. Add one only if you really have it.">
           {missing.map((m) => (
@@ -429,12 +437,13 @@ function JobResult({ match, weak, onJump, ...props }: Props & Jump & { match: Ma
       )}
       {show === 2 && weak.map((b) => <BulletCard key={b.id + b.text} {...props} bullet={b} />)}
     </ScoreView>
+    </>
   )
 }
 
 function Rows({ note, children }: { note: string; children: ReactNode }) {
   return (
-    <section className={`px-4 pb-1 pt-3 text-sm ${card}`}>
+    <section className={`px-5 pb-1 pt-4 text-sm ${card}`}>
       <p className="text-muted-foreground">{note}</p>
       <ul className="divide-y">{children}</ul>
     </section>
@@ -477,38 +486,39 @@ function BulletCard({ bullet, host, openings, onImprove, onReplace }: Pick<Props
   const replace = () => onReplace(bullet, text).catch((e) => setNote(why(e, "This line has changed in Word. Score again first.")))
 
   return (
-    <article className="rounded-xl border bg-card p-4 text-sm">
-      <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Bullet {bullet.number}</h3>
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1 space-y-3">
-          <Line score={bullet.score}>
-            <span className="text-muted-foreground">{bullet.text}</span>
-            {bullet.reasons && !next && <span className="mt-1 block text-xs text-muted-foreground">{bullet.reasons}</span>}
+    <article className={`p-5 text-sm ${card}`}>
+      <h3 className="mb-2 flex justify-between gap-3 text-xs font-semibold text-muted-foreground">
+        Bullet {bullet.number}{strong && !next && <b className={look.good.text}>Strong</b>}
+      </h3>
+      <Line score={bullet.score}>
+        <span className={`text-[15px] ${next ? "text-muted-foreground" : ""}`}>{bullet.text}</span>
+        {bullet.reasons && !next && <span className="mt-1 block text-xs text-muted-foreground">{bullet.reasons}</span>}
+      </Line>
+      {next && (
+        <div className="mt-4 border-t pt-4">
+          <Line score={next.score}>
+            <span className="text-base font-semibold">
+              {pieces.map((p, i) => i % 2 === 0 ? p : (
+                <input key={i} id={`${id}-${i}`} autoComplete="off" aria-label={p.slice(1, -1)} placeholder={p.slice(1, -1)} value={fills[i] ?? ""}
+                  onChange={(e) => setFills({ ...fills, [i]: e.target.value })}
+                  style={{ width: `${Math.max(p.length + 1, (fills[i] ?? "").length + 2)}ch` }}
+                  className="max-w-full rounded-sm bg-sun px-1.5 py-0.5 text-ink placeholder:text-ink/70" />
+              ))}
+            </span>
+            <span className="mt-1.5 block text-xs text-muted-foreground"><b>Why it’s better:</b> {next.why.join(". ")}.</span>
+            {next.score < 8 && next.missing && <span className="mt-1 block text-xs text-muted-foreground">{next.missing}</span>}
           </Line>
-          {next && (
-            <Line score={next.score}>
-              <span className="font-semibold">
-                {pieces.map((p, i) => i % 2 === 0 ? p : (
-                  <input key={i} id={`${id}-${i}`} autoComplete="off" aria-label={p.slice(1, -1)} placeholder={p.slice(1, -1)} value={fills[i] ?? ""}
-                    onChange={(e) => setFills({ ...fills, [i]: e.target.value })}
-                    style={{ width: `${Math.max(p.length + 1, (fills[i] ?? "").length + 2)}ch` }}
-                    className="max-w-full rounded-md bg-yellow-200 px-1.5 py-0.5 text-yellow-950 placeholder:text-yellow-800" />
-                ))}
-              </span>
-              <span className="mt-1.5 block text-xs text-muted-foreground"><b>Why it’s better:</b> {next.why.join(". ")}.</span>
-              {next.score < 8 && next.missing && <span className="mt-1 block text-xs text-muted-foreground">{next.missing}</span>}
-            </Line>
-          )}
         </div>
-        <div className="flex w-20 shrink-0 flex-col gap-2 text-center">
-          {strong && !next ? <b className="text-green-700 dark:text-green-400">Strong</b>
-            : !next ? <Button className="px-0" onClick={improve} disabled={busy}>{busy ? "Writing…" : "Improve"}</Button>
+      )}
+      {(next || !strong) && (
+        <div className="mt-3 flex gap-2">
+          {!next ? <Button onClick={improve} disabled={busy}>{busy ? "Writing…" : "Improve"}</Button>
             : <>
-                {host === "word" && <Button className="px-0" onClick={replace} disabled={waiting}>Replace</Button>}
-                <Button variant="outline" className="px-0" onClick={copy}>Copy</Button>
+                {host === "word" && <Button onClick={replace} disabled={waiting}>Replace</Button>}
+                <Button variant="outline" onClick={copy}>Copy</Button>
               </>}
         </div>
-      </div>
+      )}
       {openings && openings.length > 0 && (
         <div role="group" aria-label="Start with another verb" className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="w-full text-xs text-muted-foreground">Start with:</span>
@@ -534,9 +544,9 @@ function filled(gap: string, typed = "") {
 
 function Line({ score, children }: { score: number; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2.5">
-      <b className={`grid h-6 w-7 shrink-0 place-items-center rounded-md text-xs tabular-nums ${look[levelOf(score)].box}`}>{score}</b>
+    <div className="flex items-start gap-4">
       <p className="min-w-0 flex-1 leading-relaxed">{children}</p>
+      <b className={`shrink-0 text-base font-extrabold tabular-nums ${look[levelOf(score)].text}`}>{score}/10</b>
     </div>
   )
 }

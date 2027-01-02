@@ -5,30 +5,54 @@
 
 :root {
   color-scheme: light dark;
-  --background: #ffffff;
+  --background: #f1f6ef;
   --foreground: #17201b;
+  --heading: #0f4a33;
   --card: #ffffff;
-  --muted: #f3f5f4;
-  --muted-foreground: #59635e;
-  --accent: #e9edeb;
-  --border: #dce2df;
-  --input: #c3ccc7;
-  --destructive: #b91c1c;
+  --muted: #f1f6ef;
+  --muted-foreground: #55605a;
+  --accent: #e2ecdf;
+  --track: #dbe8da;
+  --border: #d5ddd8;
+  --input: #7d8982;
+  --destructive: #b42318;
   --primary: #1c7a51;
   --primary-foreground: #ffffff;
+  --good: #1c7a51;
+  --good-start: #0f4a33;
+  --good-end: #35a873;
+  --good-soft: #d9efe1;
+  --change: #7d5300;
+  --change-bar: #dd9c00;
+  --bad: #b42318;
+  --bad-bar: #d4382b;
+  --bad-soft: #fde4e0;
+  --lift: 0 1px 2px rgb(15 74 51 / 0.18), 0 18px 32px -16px rgb(6 38 26 / 0.35);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #1b211e;
-    --foreground: #e8edea;
-    --card: #1b211e;
-    --muted: #111513;
-    --muted-foreground: #a5b0aa;
-    --accent: #2a322e;
-    --border: #323b36;
-    --input: #4a554f;
-    --destructive: #f87171;
+    --background: #0c1c15;
+    --foreground: #e8f0eb;
+    --heading: #d3f0df;
+    --card: #15291f;
+    --muted: #0c1c15;
+    --muted-foreground: #a7b9af;
+    --accent: #21392d;
+    --track: #264335;
+    --border: #2b4538;
+    --input: #5d7769;
+    --destructive: #ff9385;
+    --good: #74d8a4;
+    --good-start: #2a9163;
+    --good-end: #74d8a4;
+    --good-soft: #1d4a35;
+    --change: #ffd95e;
+    --change-bar: #e8ae1c;
+    --bad: #ff9385;
+    --bad-bar: #ef6a5a;
+    --bad-soft: #57231d;
+    --lift: 0 1px 2px rgb(0 0 0 / 0.5), 0 18px 32px -16px rgb(0 0 0 / 0.8);
   }
 }
 
@@ -36,6 +60,7 @@
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-heading: var(--heading);
   --color-card: var(--card);
   --color-card-foreground: var(--foreground);
   --color-muted: var(--muted);
@@ -44,12 +69,36 @@
   --color-secondary-foreground: var(--foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--foreground);
+  --color-track: var(--track);
   --color-border: var(--border);
   --color-input: var(--input);
-  --color-ring: var(--primary);
+  --color-ring: var(--good);
   --color-destructive: var(--destructive);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-change: var(--change);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  /* The same in both themes */
+  --color-sun: #ffe566;
+  --color-ink: #17201b;
+  --color-deep: #0f4a33;
+}
+
+/* A white sheet of paper that lies on the page */
+@utility sheet {
+  background-color: var(--card);
+  box-shadow: var(--lift);
+}
+
+@utility headline {
+  color: var(--heading);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 @layer base {
@@ -62,7 +111,7 @@
     height: 100%;
   }
   body {
-    @apply bg-muted text-foreground;
+    @apply bg-background text-foreground;
   }
   :where(button:not([data-slot]), summary, input):focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;

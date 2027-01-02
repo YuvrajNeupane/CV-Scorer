@@ -8,10 +8,10 @@ export type Rule = { name: string; text: string; status: "good" | "improve" | "i
 export type Advice = { id: string; name: string; rules: Rule[]; source: string; url: string; official: boolean }
 export type JobCountry = { id: string; name: string; found: string[] }
 
-const card = "rounded-xl border bg-card"
+const card = "sheet p-5 text-sm"
 const marks = {
-  good: ["Good", "text-green-700 dark:text-green-400"],
-  improve: ["Needs work", "text-yellow-700 dark:text-yellow-400"],
+  good: ["Good", "text-good"],
+  improve: ["Needs work", "text-change"],
   info: ["", ""],
 }
 
@@ -23,7 +23,7 @@ export function CountryCard({ all, chosen, busy, onCountry }: Props) {
   const state = !chosen ? "Your CV is then scored by that country's custom too."
     : toImprove ? `${toImprove} ${toImprove === 1 ? "thing" : "things"} to change for this country.` : "Your CV follows what we can check."
   return (
-    <section className={`p-4 text-sm ${card}`}>
+    <section className={card}>
       <CountryBox all={all} chosen={chosen} onChoose={choose} />
       <p role="status" className="mt-2 text-muted-foreground">{busy ? "Scoring…" : state}</p>
       {chosen && (
@@ -82,9 +82,9 @@ function CountryBox({ all, chosen, onChoose }: { all: Country[]; chosen: Advice 
         {chosen ? (
           <div className="min-w-0 flex-1">
             <p className="text-muted-foreground">Country</p>
-            <h2 className="text-xl leading-tight font-bold">{chosen.name}</h2>
+            <h2 className="headline text-2xl">{chosen.name}</h2>
           </div>
-        ) : <label htmlFor={id} className="block font-bold">Which country is the job in?</label>}
+        ) : <label htmlFor={id} className="headline block text-xl">Which country is the job in?</label>}
         <input
           id={id} type="text" role="combobox" autoComplete="off" spellCheck={false} placeholder={chosen ? "Search" : "Type a country, such as India"}
           aria-label={chosen ? "Search for another country" : undefined}
@@ -102,7 +102,7 @@ function CountryBox({ all, chosen, onChoose }: { all: Country[]; chosen: Advice 
             else return
             event.preventDefault()
           }}
-          className={`h-11 min-w-0 rounded-md border bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary md:text-sm ${chosen ? "w-1/2" : "w-full"}`}
+          className={`h-11 min-w-0 rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary md:text-sm ${chosen ? "w-1/2" : "w-full"}`}
         />
       </div>
       {isOpen && (
@@ -127,8 +127,8 @@ function CountryBox({ all, chosen, onChoose }: { all: Country[]; chosen: Advice 
 export function JobCountryNote({ job, chosen, busy, onCountry }: { job: JobCountry; chosen: Advice | null; busy: boolean; onCountry: (id: string) => void }) {
   const isSame = chosen?.id === job.id
   return (
-    <section className={`space-y-2 p-4 text-sm ${card}`}>
-      <h2 className="font-bold">This job seems to be in {job.name}</h2>
+    <section className={`space-y-2 ${card}`}>
+      <h2 className="headline text-xl">This job seems to be in {job.name}</h2>
       <p className="text-muted-foreground">
         The description says {job.found.map((word) => `“${word}”`).join(", ")}.{" "}
         {isSame ? "Your CV is checked for this country." : chosen ? `Your CV is checked for ${chosen.name} at the moment.` : "Your CV is not checked for a country yet."}

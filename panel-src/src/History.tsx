@@ -1,11 +1,12 @@
 // The scores so far: a small chart at the top of the panel, and a tab with a larger one and a table.
 import { useState, type KeyboardEvent, type PointerEvent } from "react"
 import { Button } from "@/components/ui/button"
+import { levelOfPercent } from "@/Ring"
 import { change, changes, points, type Check } from "@/trend"
 
 export type Saved = { path: string; checks: Check[] }
 
-const card = "rounded-xl border bg-card"
+const card = "sheet p-5 text-sm"
 const FEW = 20 // more checks than this are behind a button
 const MOST_POINTS = 30 // in a chart
 
@@ -21,8 +22,8 @@ export function ScoreTrend({ saved, isCrowded, onOpen }: { saved: Saved | null; 
   return (
     <button type="button" onClick={onOpen} title="Show the score history"
       aria-label={before === undefined ? `Score now ${now.cv_score}. Show the score history` : `Last score ${before}, now ${now.cv_score}, ${change(now.cv_score, before)}. Show the score history`}
-      className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted">
-      {scores.length > 1 && <Line scores={scores} width={44} height={24} className={`h-6 w-11 ${isCrowded ? "hidden min-[400px]:block" : ""}`} />}
+      className={`cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 hover:bg-accent ${isCrowded ? "hidden min-[350px]:flex" : "flex"}`}>
+      {scores.length > 1 && <Line scores={scores} width={44} height={24} className={`h-6 w-11 hidden ${isCrowded ? "min-[400px]:block" : "min-[340px]:block"}`} />}
       <span className="text-right text-xs leading-tight whitespace-nowrap">
         {before !== undefined && <span className="block text-muted-foreground">Last {before}</span>}
         <b className="block">Now {now.cv_score}</b>
@@ -36,8 +37,8 @@ function Line({ scores, width, height, className }: { scores: number[]; width: n
   const [x, y] = at.at(-1)!
   return (
     <svg aria-hidden viewBox={`0 0 ${width} ${height}`} className={className}>
-      <polyline points={at.join(" ")} fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary" />
-      <circle cx={x} cy={y} r="3" className="fill-primary" />
+      <polyline points={at.join(" ")} fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="stroke-good" />
+      <circle cx={x} cy={y} r="3" className="fill-good" />
     </svg>
   )
 }
@@ -45,16 +46,16 @@ function Line({ scores, width, height, className }: { scores: number[]; width: n
 export function History({ saved, error }: { saved: Saved | null; error: string }) {
   const [all, setAll] = useState(false)
   const now = saved?.checks.at(-1)
-  const problem = error && <p role="status" className={`p-4 text-sm text-destructive ${card}`}>{error}</p>
-  if (!saved || !now) return problem || <p className={`p-4 text-sm text-muted-foreground ${card}`}>Your first score will appear here in a few seconds.</p>
+  const problem = error && <p role="status" className={`text-destructive ${card}`}>{error}</p>
+  if (!saved || !now) return problem || <p className={`text-muted-foreground ${card}`}>Your first score will appear here in a few seconds.</p>
   const newest = [...saved.checks].reverse()
   const shown = all ? newest : newest.slice(0, FEW)
   return (
     <>
       {problem}
       <Chart checks={changes(saved.checks, now)} />
-      <section className={`p-4 text-sm ${card}`}>
-        <h2 className="font-bold">All checks</h2>
+      <section className={card}>
+        <h2 className="headline text-2xl">All checks</h2>
         <table className="mt-2 w-full text-left">
           <thead className="text-xs text-muted-foreground">
             <tr className="border-b">
@@ -115,11 +116,11 @@ function Chart({ checks }: { checks: Check[] }) {
     setChosen(Math.max(0, Math.min(drawn.length - 1, (picked ?? drawn.length - 1) + step)))
   }
   return (
-    <section className={`p-4 text-sm ${card}`}>
-      <h2 className="font-bold">CV score for {now.profile}{now.country && `, ${now.country}`}</h2>
-      <div className="mt-2 flex items-end gap-6">
-        <p><span className="block text-xs text-muted-foreground">Now</span><b className="text-3xl leading-none">{now.cv_score}</b></p>
-        {before && <p><span className="block text-xs text-muted-foreground">Last</span><b className="text-xl leading-none">{before.cv_score}</b></p>}
+    <section className={card}>
+      <h2 className="headline text-2xl">CV score for {now.profile}{now.country && `, ${now.country}`}</h2>
+      <div className="mt-4 flex items-end gap-6">
+        <p><span className="mb-2 block text-xs text-muted-foreground">Now</span><b className={`text-6xl leading-[0.85] font-extrabold tracking-tighter tabular-nums ${{ bad: "text-bad", change: "text-change", good: "text-good" }[levelOfPercent(now.cv_score)]}`}>{now.cv_score}</b></p>
+        {before && <p><span className="block text-xs text-muted-foreground">Last</span><b className="text-2xl leading-none tabular-nums">{before.cv_score}</b></p>}
         {before && <p className="ml-auto text-muted-foreground">{change(now.cv_score, before.cv_score).replace(/^./, (c) => c.toUpperCase())}</p>}
       </div>
       {before ? (
@@ -134,8 +135,8 @@ function Chart({ checks }: { checks: Check[] }) {
               onPointerMove={point} onPointerDown={point} onPointerLeave={() => setChosen(null)} onKeyDown={press} onBlur={() => setChosen(null)}
             >
               {picked !== null && <line x1={at[picked][0]} x2={at[picked][0]} y1="0" y2={HEIGHT} className="stroke-border" />}
-              <polyline points={at.join(" ")} fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary" />
-              {at.map(([x, y], i) => (i === (picked ?? at.length - 1) ? <circle key={i} cx={x} cy={y} r="4.5" strokeWidth="2" className="fill-primary stroke-card" /> : null))}
+              <polyline points={at.join(" ")} fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="stroke-good" />
+              {at.map(([x, y], i) => (i === (picked ?? at.length - 1) ? <circle key={i} cx={x} cy={y} r="4.5" strokeWidth="2" className="fill-good stroke-card" /> : null))}
             </svg>
           </div>
           <p role="status" className="mt-1 text-xs text-muted-foreground">

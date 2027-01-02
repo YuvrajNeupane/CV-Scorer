@@ -11,7 +11,7 @@ export function FilePicker({ label, onFile, onError }: Props) {
         type="file"
         accept=".pdf,.docx,.txt"
         disabled={busy}
-        className="mt-1.5 block w-full cursor-pointer text-sm file:mr-3 file:h-8 file:cursor-pointer file:rounded-md file:border file:border-border file:bg-background file:px-3 file:font-medium file:text-foreground"
+        className="mt-1.5 block w-full cursor-pointer text-sm file:mr-3 file:h-8 file:cursor-pointer file:rounded-md file:border file:border-input file:bg-card file:px-3 file:font-semibold file:text-foreground"
         // Without this, choosing the same file again after editing it does nothing.
         onClick={(event) => (event.currentTarget.value = "")}
         onChange={async (event) => {
